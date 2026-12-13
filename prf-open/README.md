@@ -41,6 +41,15 @@ the dropdown under each applied code. "Propose new code" exports as `propose-new
   button next to it). You can also type in the filter box, optionally ending with `+`, `-` or `=`,
   and press Enter to apply the first match. **Propose new code** records that no existing code fits,
   with an optional description.
+- **Compare**: compare your codes for the selected participant with other coders', and adjust
+  **your own file only** (theirs are read only). The last column lists, per transition, every
+  code anyone gave, with each coder's modifiers; disagreements are tinted (tick **only
+  differences** to hide the rest), and the participant list shows `≠n`. Expand **Their notes**
+  to see each coder's note with their highlights. **＋** copies another coder's code into your
+  file (on your selected text if any, else on their highlight in the answer, else with no
+  highlight); **×** removes yours. The other coders' files default to the analysis page's coders
+  minus your own; edit the list under **Other coders**. Codes are matched after `CODE_MERGES`.
+  Highlighting, coding and the +/−/= checks work as in coding mode.
 
 ## Analysis page
 

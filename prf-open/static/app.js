@@ -43,6 +43,7 @@ function fillForm(paths) {
 function applySnapshot(snap) {
   S.data = snap;
   S.themeColors = buildThemeColors(snap.codebook);
+  C.loaded = false;  // compare.js: reload the other coders (my own file may have changed)
   if (!snap.participants.find((p) => p.id === S.pid)) S.pid = null;
   const sites = [...new Set(snap.participants.map((p) => p.site))].sort();
   const sel = $("#filter-site");
@@ -78,6 +79,7 @@ function renderAll() {
   renderNotes();
   renderCodebook();
   renderProposals();
+  renderCompare();  // compare.js
 }
 
 function annotationsFor(pid) {
@@ -106,7 +108,9 @@ function renderParticipants() {
     const nCodes = annotationsFor(p.id).length;
     const chk = checksFor(p);
     const nChk = chk.conflicts.length + chk.inferred.length;
+    const nDiff = S.mode === "compare" && C.loaded ? compareDiffCount(p.id) : null;
     const badges = [
+      nDiff ? el("span", { class: "badge diff", title: `${nDiff} code(s) differ from the other coders` }, `≠${nDiff}`) : null,
       nChk ? el("span", { class: "badge warn", title: checkTitle(chk) }, `⚠${nChk}`) : null,
       el("span", { class: "badge" + (nNotes === expected.length ? " done" : ""), title: "notes written" },
         `${nNotes}/${expected.length}`),
@@ -441,6 +445,7 @@ async function deleteAnnotation(id) {
 
 function fieldLabel(a) {
   if (a.source === AUTO_SOURCE) return "auto-added, no highlight";
+  if (a.source === "copied") return "copied from another coder, no highlight";
   if (a.source === "note") return "note: " + (S.data.noteColumns[a.field] || a.field);
   const [q, t] = a.field.split("|");
   return `${q} ${TIME_LABELS[t] || t}`;
@@ -525,7 +530,7 @@ function offsetIn(container, node, offset) {
 }
 
 function captureSelection() {
-  if (S.mode !== "coding" || !S.pid) return;
+  if (S.mode === "notes" || !S.pid) return;
   const sel = window.getSelection();
   if (!sel.rangeCount || sel.isCollapsed) return;
   const range = sel.getRangeAt(0);

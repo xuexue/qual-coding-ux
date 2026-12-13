@@ -19,6 +19,7 @@
     <div id="mode-toggle">
       <button data-mode="notes" class="active">Notes mode</button>
       <button data-mode="coding">Coding mode</button>
+      <button data-mode="compare" title="Compare your codes with other coders' and adjust your own">Compare</button>
     </div>
     <a id="page-link" href="/analysis" target="_blank" title="Compare several coders' highlights and write code summaries">Analysis ↗</a>
     <div id="status"></div>
@@ -51,11 +52,13 @@
     <section id="col-codes" class="col">
       <div id="codebook"></div>
       <div id="proposals"></div>
+      <div id="compare"></div>
     </section>
   </main>
 
   <script src="{{ static_url('common.js') }}"></script>
   <script src="{{ static_url('checks.js') }}"></script>
   <script src="{{ static_url('app.js') }}"></script>
+  <script src="{{ static_url('compare.js') }}"></script>
 </body>
 </html>

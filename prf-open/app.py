@@ -749,6 +749,57 @@ def quant_page():
     return render_template("quant.html")
 
 
+# ---------------------------------------------------------------- compare mode
+#
+# Compare mode in the coding app: other coders' highlights JSON files, read only. Every change
+# the user makes goes through the /api/annotations routes above, i.e. to their own files.
+
+def same_file(a, b):
+    try:
+        return bool(a) and bool(b) and Path(a).expanduser().resolve() == Path(b).expanduser().resolve()
+    except OSError:
+        return False
+
+
+@app.route("/api/compare/defaults", methods=["GET"])
+def compare_defaults():
+    """Other coders' files: those on the analysis page (or the defaults), minus the user's own."""
+    try:
+        paths = json.loads(ANALYSIS_SESSION_FILE.read_text()).get("highlights") or []
+    except (OSError, ValueError, AttributeError):
+        paths = []
+    paths = paths or [str(p) for p in DEFAULT_CODERS]
+    own = state["paths"]["highlights"]
+    return jsonify({"paths": [p for p in paths if not same_file(p, own)]})
+
+
+@app.route("/api/compare/load", methods=["POST"])
+def compare_load():
+    body = request.get_json(force=True)
+    own = state["paths"]["highlights"]
+    coders, skipped = [], []
+    try:
+        for p in body.get("paths") or []:
+            path = expand((p or "").strip())
+            if not path:
+                continue
+            if same_file(path, own):
+                skipped.append(path)  # the user's own file is the one being edited, not compared
+                continue
+            if not Path(path).exists():
+                raise ValueError(f"Highlights file not found: {path}")
+            anns, files, notes = parse_highlights(path)
+            if notes is None:
+                src = coder_notes_path(path, files)
+                notes = parse_notes(src)[0] if src else {}
+            name = Path(path).name
+            name = name[: -len("_highlights.json")] if name.endswith("_highlights.json") else Path(path).stem
+            coders.append({"name": name, "path": path, "notes": notes, "annotations": anns})
+    except (OSError, ValueError, csv.Error) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"coders": coders, "skipped": skipped, "codeMerges": CODE_MERGES})
+
+
 @app.route("/api/analysis/state", methods=["GET"])
 def analysis_state():
     return jsonify(analysis_snapshot())

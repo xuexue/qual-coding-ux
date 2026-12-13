@@ -202,6 +202,32 @@ Where the checks appear:
   follows the same setting.
 
 
+COMPARE MODE
+
+Next to "Notes mode" and "Coding mode", the coding app has a third mode, "Compare", where a
+coder compares their own codes with other coders' and adjusts THEIR OWN CODING FILE ONLY. The
+other coders' highlights JSON files are opened read only and are never written.
+
+- The other coders' files default to the coders on the analysis page (or the default coders),
+  minus the coder's own highlights file; the list can be edited, and is remembered in the browser.
+  The coder's own file is never compared with itself.
+- Codes are compared by name after the CODE_MERGES of the analysis page; pattern codes are
+  compared without a modifier.
+- The last column shows, for the selected participant and each of the four transitions, one row
+  per code given by anyone: the modifiers I gave and the modifiers each other coder gave. Rows
+  where the coders disagree are tinted; "only differences" hides the others. A coder who has not
+  coded this participant at all is greyed out and ignored. Each coder's note for the transition
+  can be expanded, with their highlights (their codes on hover).
+- "＋" next to another coder's code adds it to my file for that transition: on the text I have
+  selected, if any; else on the same span of the answer they highlighted; else (their highlight
+  is on their own note) with no highlight, keeping their excerpt (source "copied").
+  "×" next to one of my codes removes it (all my highlights of that code and modifier in that
+  transition), after a confirmation.
+- Highlighting and coding work as in coding mode, and the +/-/= checks (CHECKING +/-/=) are
+  shown above the notes as in the other modes. The participant list shows how many codes differ
+  from the other coders (≠n). Hovering a row flashes my highlights of that code.
+
+
 QUANT ANALYSIS MODE
 
 Add a third page that shows the correlation  (or co-occurences) between codes.
