@@ -41,18 +41,58 @@ function normalizeCodes(coders, codebook, merges, proposeCode) {
   return changed;
 }
 
+/** Whether the analysis / quant pages count auto-added −X (checks.js); shared via localStorage. */
+const autoMinusOn = () => localStorage.getItem("prf-auto-minus") !== "0";
+
+/**
+ * Add (or, if !on, remove) each coder's auto-added −X (see checks.js) to coder.annotations,
+ * marked _auto, so they are counted like any code. Run after normalizeCodes. Returns how many.
+ */
+function syncAutoMinus(data, participants, on) {
+  const isPattern = patternTester(data.codebook);
+  let added = 0;
+  data.coders.forEach((coder) => {
+    coder.annotations = coder.annotations.filter((a) => !a._auto);
+    if (!on) return;
+    for (const [pid, anns] of byParticipant(coder.annotations)) {
+      const p = participants.get(pid);
+      if (!p) continue;
+      for (const inf of checkParticipant(anns, data.questions, (q) => answeredDelay(p, q), isPattern).inferred) {
+        const b = autoMinusBody(inf);
+        coder.annotations.push({ ...b, annotation_id: `auto-${pid}-${inf.transition}-${inf.code}`,
+          participant_id: pid, full_code: "-" + inf.code, _auto: true });
+        added++;
+      }
+    }
+  });
+  return added;
+}
+
+/**
+ * The code row an application counts under: its full code ("+training"), or with combined
+ * (+/-/= merged into one row) just the code ("training"). Proposals are always proposeLabel.
+ */
+function rowKey(a, data, combined = false) {
+  if (a.code === data.proposeCode) return data.proposeLabel;
+  return combined ? a.code : a.full_code;
+}
+
 /**
  * From an /api/analysis/state snapshot: the code rows in display order (codebook order with
- * +/-/= as separate rows, then codes not in the codebook, then proposals) and which
- * participant/transition each coder gave each code.
+ * +/-/= as separate rows, or one row per code if combined, then codes not in the codebook, then
+ * proposals) and which participant/transition each coder gave each code.
  *
- * Returns {rows, rowByFc, hits, themeColors, recoded} where
+ * With autoMinus, each coder's auto-added −X (checks.js) count as codes too.
+ *
+ * Returns {rows, rowByFc, hits, themeColors, recoded, autoAdded} where
  *   rows:  [{fc, code, modifier, theme, kind, description, group}]
  *   hits:  fc -> pid -> {pp: Set(coderIdx), pd: Set(coderIdx)}
  */
-function buildCodeIndex(data, participants) {
-  const { codebook, coders, proposeCode, proposeLabel } = data;
-  const recoded = normalizeCodes(coders, codebook, data.codeMerges || {}, proposeCode);
+function buildCodeIndex(data, participants, combined = false, autoMinus = autoMinusOn()) {
+  const { codebook, proposeCode, proposeLabel } = data;
+  const recoded = normalizeCodes(data.coders, codebook, data.codeMerges || {}, proposeCode);
+  const autoAdded = syncAutoMinus(data, participants, autoMinus);
+  const { coders } = data;
   const rows = [];
   const rowByFc = new Map();
   const addRow = (r) => {
@@ -61,7 +101,7 @@ function buildCodeIndex(data, participants) {
     rowByFc.set(r.fc, r);
   };
   for (const c of codebook) {
-    for (const m of c.kind === "pattern" ? [""] : ["+", "-", "="]) {
+    for (const m of c.kind === "pattern" || combined ? [""] : ["+", "-", "="]) {
       addRow({ ...c, fc: m + c.code, modifier: m, group: c.theme || "(no theme)" });
     }
   }
@@ -70,9 +110,9 @@ function buildCodeIndex(data, participants) {
   coders.forEach((coder, ci) => {
     for (const a of coder.annotations) {
       if (!participants.has(a.participant_id) || !a.transition) continue;
-      const fc = a.full_code;
+      const fc = rowKey(a, data, combined);
       if (!rowByFc.has(fc) && a.code !== proposeCode && !extras.some((r) => r.fc === fc)) {
-        extras.push({ fc, code: a.code, modifier: a.modifier, theme: a.theme, kind: a.modifier ? "concept" : "pattern",
+        extras.push({ fc, code: a.code, modifier: combined ? "" : a.modifier, theme: a.theme, kind: a.modifier ? "concept" : "pattern",
           description: a.theme ? `Theme when coded: ${a.theme}` : "", group: "Not in current codebook" });
       }
       const byPid = hits.get(fc) || new Map();
@@ -85,7 +125,7 @@ function buildCodeIndex(data, participants) {
   extras.sort((x, y) => x.code.localeCompare(y.code) || x.fc.localeCompare(y.fc)).forEach(addRow);
   addRow({ fc: proposeLabel, code: proposeCode, modifier: "", theme: "", kind: "proposal",
     description: "Highlights where no existing code fit", group: "Proposed new codes" });
-  return { rows, rowByFc, hits, themeColors: buildThemeColors(codebook), recoded };
+  return { rows, rowByFc, hits, themeColors: buildThemeColors(codebook), recoded, autoAdded };
 }
 
 /** [strong, tint] for a code row. */
@@ -184,11 +224,12 @@ function loadFilesFromForm() {
 }
 
 /** Status line after loading: [message, isWarning]. */
-function loadedMessage(snap, recoded) {
-  const nAnn = snap.coders.reduce((s, c) => s + c.annotations.length, 0);
+function loadedMessage(snap, recoded, autoAdded = 0) {
+  const nAnn = snap.coders.reduce((s, c) => s + c.annotations.filter((a) => !a._auto).length, 0);
   const noNotes = snap.coders.filter((c) => !c.notes_source).map((c) => c.name);
   return [`Loaded ${snap.participants.length} participants, ${snap.coders.length} coders, ${nAnn} code applications.` +
     (recoded ? ` ${recoded} merged or pattern code(s) shown under their new name.` : "") +
+    (autoAdded ? ` ${autoAdded} auto-added −code(s) counted in →delay-post.` : "") +
     (noNotes.length ? ` No notes found for ${noNotes.join(", ")}: re-save their highlights with the coding app.` : ""),
     noNotes.length > 0];
 }

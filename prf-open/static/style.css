@@ -72,6 +72,20 @@ body.resizing { cursor: col-resize; user-select: none; }
 .badge { font-size: 10px; padding: 0 4px; border-radius: 8px; background: #e2e2e2; color: #555; }
 .badge.done { background: #cfe8cf; color: #245a24; }
 li.selected .badge { background: rgba(255,255,255,.25); color: #fff; }
+.badge.warn { background: #fbe3c4; color: #8a4b00; }
+
+/* ---- +/−/= checks (checks.js) */
+.checks {
+  margin-bottom: 12px; padding: 6px 8px; font-size: 12px;
+  border: 1px solid #f0c98f; background: #fff8ee; border-radius: 4px;
+}
+.checks.ok { border-color: #cfe8cf; background: #f4fbf4; color: #245a24; }
+.check { margin: 2px 0; }
+.check-kind { font-weight: 600; }
+.check.conflict .check-kind { color: #a3261b; }
+.check.inferred .check-kind { color: #8a4b00; }
+.checks button { font-size: 11px; padding: 0 6px; }
+.checks .add-all { margin-top: 4px; }
 
 /* ---- responses & notes */
 .question { margin-bottom: 16px; }

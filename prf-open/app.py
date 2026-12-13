@@ -56,7 +56,7 @@ DEFAULT_DATA_DIR = (APP_DIR / ".." / ".." / "ml-prf-data" / "qual").resolve()
 DEFAULT_PATHS = {
     "data": DEFAULT_DATA_DIR / "qual_participant_view.csv",
     "notes": DEFAULT_DATA_DIR / "lisa_utm_utsg_open.csv",
-    "codebook": DEFAULT_DATA_DIR / "open_codebook_oct27.csv",
+    "codebook": DEFAULT_DATA_DIR / "open_codebook_oct29.csv",
 }
 # Every coder's highlights, offered by default on the analysis page (Coder 1, 2, 3 in this order).
 DEFAULT_CODERS = [
@@ -747,6 +747,12 @@ def analysis_page():
 def quant_page():
     """Co-occurrence between codes (spec.txt, QUANT ANALYSIS MODE); uses the analysis files."""
     return render_template("quant.html")
+
+
+@app.route("/verify")
+def verify_page():
+    """Each coder's +/-/= conflicts and auto-added -codes (spec.txt, VERIFYING +/-/=)."""
+    return render_template("verify.html")
 
 
 @app.route("/api/analysis/state", methods=["GET"])

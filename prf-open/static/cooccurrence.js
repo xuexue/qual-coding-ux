@@ -36,7 +36,7 @@ async function init() {
     return;
   }
   applySnapshot(opened.snap);
-  if (opened.fresh) setStatus(...loadedMessage(opened.snap, Q.index.recoded));
+  if (opened.fresh) setStatus(...loadedMessage(opened.snap, Q.index.recoded, Q.index.autoAdded));
 }
 
 function applySnapshot(snap) {
@@ -51,7 +51,7 @@ function applySnapshot(snap) {
 async function loadFromForm() {
   try {
     applySnapshot(await loadFilesFromForm());
-    setStatus(...loadedMessage(Q.data, Q.index.recoded));
+    setStatus(...loadedMessage(Q.data, Q.index.recoded, Q.index.autoAdded));
   } catch (e) {
     setStatus(e.message, true);
   }
@@ -166,7 +166,9 @@ function render() {
     count: "Each cell: participants given both codes",
     phi: "Each cell: φ (phi) correlation between the two codes, from −1 (never together) to +1 (always together)",
     jaccard: "Each cell: Jaccard overlap, participants given both ÷ participants given either",
-  }[Q.measure] + ` — ${groupLabel}, ${TRANS[Q.trans]}, N = ${N}.`;
+  }[Q.measure] + ` — ${groupLabel}, ${TRANS[Q.trans]}, N = ${N}.` +
+    (Q.trans === "pd" ? (autoMinusOn() ? " Includes auto-added −codes" : " Auto-added −codes not counted") +
+      " (set on the Analysis page)." : "");
 
   if (!sets.length) {
     renderLegend(1);

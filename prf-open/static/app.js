@@ -104,7 +104,10 @@ function renderParticipants() {
     const expected = expectedNoteKeys(p);
     const nNotes = expected.filter((k) => (notes[k] || "").trim()).length;
     const nCodes = annotationsFor(p.id).length;
+    const chk = checksFor(p);
+    const nChk = chk.conflicts.length + chk.inferred.length;
     const badges = [
+      nChk ? el("span", { class: "badge warn", title: checkTitle(chk) }, `⚠${nChk}`) : null,
       el("span", { class: "badge" + (nNotes === expected.length ? " done" : ""), title: "notes written" },
         `${nNotes}/${expected.length}`),
       el("span", { class: "badge" + (nCodes ? " done" : ""), title: "codes applied" }, `${nCodes}c`),
@@ -177,7 +180,7 @@ function renderNotes() {
   const notes = S.data.notes[p.id] || {};
   const anns = annotationsFor(p.id).filter((a) => a.source === "note");
   const expected = expectedNoteKeys(p);
-  box.replaceChildren(...NOTE_ORDER.map((key) => {
+  box.replaceChildren(checksBox(p), ...NOTE_ORDER.map((key) => {
     const label = S.data.noteColumns[key];
     const value = notes[key] || "";
     let body;
@@ -265,6 +268,49 @@ function renderHighlighted(container, text, anns, pending = null) {
       dataset: { ann: cover.map((x) => x.a.annotation_id).join(" ") },
     }, piece));
   }
+}
+
+// ------------------------------------------------------------ +/−/= checks (checks.js)
+
+/** This coder's conflicts and missing −X for one participant. */
+function checksFor(p) {
+  return checkParticipant(annotationsFor(p.id), S.data.questions, (q) => answeredDelay(p, q),
+    patternTester(S.data.codebook));
+}
+
+function checkTitle(chk) {
+  return [...chk.conflicts.map((c) => `conflict (${c.question}): ${c.message}`),
+    ...chk.inferred.map((i) => `missing −${i.code} (${i.question} →delay-post): ${i.reason}`)].join("\n");
+}
+
+/** Above the notes: conflicts to fix by hand, and −X codes that can be added with a click. */
+function checksBox(p) {
+  const chk = checksFor(p);
+  if (!chk.conflicts.length && !chk.inferred.length) return el("div", { class: "checks ok" }, "✓ +/−/= consistent");
+  const label = (k) => S.data.noteColumns[k] || k;
+  return el("div", { class: "checks" },
+    ...chk.conflicts.map((c) => el("div", { class: "check conflict" },
+      el("span", { class: "check-kind" }, "⚠ conflict"), ` ${c.question}: ${c.message}`)),
+    ...chk.inferred.map((i) => el("div", { class: "check inferred" },
+      el("span", { class: "check-kind" }, `−${i.code}`),
+      ` → ${label(i.transition)}: ${i.reason} `,
+      el("button", { type: "button", onclick: () => addAutoMinus(p.id, [i]) }, "Add"))),
+    chk.inferred.length > 1
+      ? el("button", { type: "button", class: "add-all", onclick: () => addAutoMinus(p.id, chk.inferred) },
+          `Add all ${chk.inferred.length}`) : null);
+}
+
+/** Save each inferred −X as a code with no highlight (source "auto") in this coder's files. */
+async function addAutoMinus(pid, inferred) {
+  try {
+    for (const inf of inferred) {
+      S.data.annotations.push(await api("POST", "/api/annotations", { ...autoMinusBody(inf), participant: pid }));
+    }
+    setStatus(`Added ${inferred.map((i) => "−" + i.code).join(", ")}`);
+  } catch (e) {
+    setStatus("Failed to add code: " + e.message, true);
+  }
+  renderAll();
 }
 
 // ------------------------------------------------------------ codebook
@@ -394,6 +440,7 @@ async function deleteAnnotation(id) {
 }
 
 function fieldLabel(a) {
+  if (a.source === AUTO_SOURCE) return "auto-added, no highlight";
   if (a.source === "note") return "note: " + (S.data.noteColumns[a.field] || a.field);
   const [q, t] = a.field.split("|");
   return `${q} ${TIME_LABELS[t] || t}`;

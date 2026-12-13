@@ -165,6 +165,46 @@ When navigating to the analysis page, the files should be loaded automatically
 needing to click "Load".
 
 
+VERIFYING +/-/=
+
+The +/-/= modifiers of one coder should not contradict each other, and a concept that
+was present at Post but is no longer mentioned at Delay-post should get a "-" in the
+pre/post->delay-post transition. These checks are run for each coder's own codes (not the
+merged codes: coders disagreeing with each other is not a conflict), for each participant,
+and for goodatml and discipline separately (goodatml pre->post is only compared with goodatml
+pre/post->delay-post). Pattern codes and proposed codes are not checked, except that
+"return-to-pre" is used as below.
+
+Conflicts:
+
+- The same code with more than one modifier in one transition, e.g. "+training" and
+  "-training" (or "+training" and "=training") in goodatml: pre->post.
+- "-X" or "=X" in pre/post->delay-post, but no X at all (with any modifier) in pre->post:
+  X did not appear before, so it cannot have decreased or continued.
+- "return-to-pre" in pre/post->delay-post, "+X" in pre->post, but "+X" or "=X" in
+  pre/post->delay-post: returning to the Pre answer means X went away.
+
+Auto-added "-":
+
+- "+X" or "=X" in pre->post and no X at all in pre/post->delay-post means that X went away,
+  i.e. "-X" in pre/post->delay-post. This only applies if the participant answered that question
+  at Delay-post, or if "return-to-pre" was coded in pre/post->delay-post.
+
+Where the checks appear:
+
+- In the coding app, above the notes of the selected participant: the conflicts (fixed by hand)
+  and the missing "-X", each with an "Add" button (and "Add all"). An added "-X" is saved to the
+  coder's highlights JSON and codes CSV like any code, with no highlighted text (source "auto",
+  comment "auto-added: <reason>"). The participant list shows the number of open checks.
+- A fourth page, the verify page, uses the same files as the analysis mode and lists every
+  coder's conflicts and missing "-X" per participant, with the same site / group / search filters,
+  and checkboxes to show conflicts, auto-added "-", and each coder. It is read-only.
+- On the analysis page, an "auto −" checkbox (on by default, remembered in the browser) counts
+  each coder's missing "-X" as if that coder had given it, after the code merges. These are not
+  written to the coders' files, and are marked "(auto)" where codes are listed. The quant page
+  follows the same setting.
+
+
 QUANT ANALYSIS MODE
 
 Add a third page that shows the correlation  (or co-occurences) between codes.
@@ -196,3 +236,7 @@ For the quant analysis mode, I would like to see:
 
 This is exploratory: do not include statistical tests (no p-values or
 significance markers).
+
+
+
+

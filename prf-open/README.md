@@ -66,6 +66,11 @@ three default coders' files) as soon as it opens; click **Load** after changing 
   The `n` row is the number of selected participants per group (for →delay-post, only those
   with a delay-post answer). The **count / %** toggle shows each number as a count or as a % of
   that group's n (hover a number to see both).
+  **combine +/−/=** shows one row per concept code instead (e.g. `training`), counting
+  participants given that code with *any* modifier; hover a number for the +/−/= breakdown
+  (one participant can have more than one, so they need not add up). The detail view then shows
+  every modifier's quotes, and summaries written in this mode are saved under the plain code
+  name (`"training"`), separately from `+training` etc. The choice is remembered in the browser.
   Each of the four numbers is its own click target: that code for that group and transition
   (clicking the code name opens group A, Pre→Post). ↑/↓ (or j/k) move between codes, ←/→ move
   between the four numbers.
@@ -84,6 +89,28 @@ three default coders' files) as soon as it opens; click **Load** after changing 
   The other group's summary for the same transition is shown below for comparison. A ✎ count next
   to a code, and an underline on a number, show which summaries exist. Summaries saved in an
   earlier format (without groups) are loaded into both groups.
+
+## Checking +/−/=
+
+The rules (in `static/checks.js`) run on each coder's own codes, per participant and question
+(goodatml and discipline separately). Pattern codes and proposals are not checked.
+
+- **Conflicts**: the same code with two modifiers in one transition (`+training` and `−training`);
+  `−X` or `=X` in →delay-post with no `X` in pre→post; `return-to-pre` in →delay-post with `+X`
+  in pre→post but `+X` or `=X` in →delay-post.
+- **Auto-added −**: `+X` or `=X` in pre→post and no `X` in →delay-post gives `−X` in
+  →delay-post, if the participant answered that question at delay-post (or `return-to-pre` was coded).
+
+Where they show up:
+
+- **Coding app**: a box above the notes lists the selected participant's conflicts and missing
+  `−X`, with **Add** / **Add all** buttons; the participant list shows `⚠n`. An added `−X` is a
+  normal code with no highlighted text (source `auto`), so it goes into the highlights JSON and
+  codes CSV.
+- **Verify page** (http://127.0.0.1:5001/verify, or **Verify ↗** on the analysis page): every
+  coder's conflicts and missing `−X`, per participant, with the usual filters. Read-only.
+- **Analysis / quant pages**: the **auto −** checkbox (on by default) counts each coder's missing
+  `−X` as given by that coder; display only, marked "(auto)". The quant page uses the same setting.
 
 ## Quant analysis page
 

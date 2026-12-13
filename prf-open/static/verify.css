@@ -1,0 +1,19 @@
+/* Verify page (templates/verify.html): +/−/= checks per coder. */
+#v-columns {
+  flex: 1; min-height: 0;
+  display: grid; gap: 1px; background: #ddd;
+  grid-template-columns: 190px minmax(0, 1fr);
+}
+#v-filters label.small, #coder-toggles label { display: block; margin: 2px 0; }
+#v-main { padding: 10px 14px; }
+#v-summary { margin: 6px 0 10px; font-size: 12px; }
+.v-part { margin-bottom: 10px; border: 1px solid #e3e3e3; border-radius: 4px; background: #fff; }
+.v-part-head { padding: 4px 8px; background: #f5f5f5; border-bottom: 1px solid #e3e3e3; font-size: 13px; }
+.v-row {
+  display: grid; grid-template-columns: 80px 80px 110px minmax(0, 1fr);
+  gap: 8px; align-items: baseline; padding: 3px 8px; font-size: 12px;
+}
+.v-row + .v-row { border-top: 1px solid #f0f0f0; }
+.v-kind { font-weight: 600; }
+.v-row.conflict .v-kind { color: #a3261b; }
+.v-row.auto .v-kind { color: #8a4b00; }

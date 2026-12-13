@@ -9,9 +9,11 @@ const A = {
   sel: null,         // selected code, transition and group: {fc: "+training", k: "pp" | "pd", g: "A" | "B"}
   pid: null,         // selected participant
   numMode: localStorage.getItem("prf-num-mode") === "pct" ? "pct" : "count",  // code table: count or %
+  combined: localStorage.getItem("prf-combine-mods") === "1",  // one row per code, +/-/= merged
   rows: [],          // [{fc, code, modifier, theme, kind, description, group}] in display order
   rowByFc: new Map(),
   hits: new Map(),   // fc -> pid -> {pp: Set(coderIdx), pd: Set(coderIdx)}
+  sepHits: new Map(), // the same with +/-/= kept apart (for the breakdown in combined mode)
 };
 
 // GROUPS, TRANS, tkind, modLabel and the code index / participant filters live in codes.js.
@@ -38,7 +40,7 @@ async function init() {
   const opened = await openingSnapshot();
   if (!opened) return;
   applySnapshot(opened.snap);
-  if (opened.fresh) setStatus(...loadedMessage(opened.snap, A.recoded));
+  if (opened.fresh) setStatus(...loadedMessage(opened.snap, A.recoded, A.autoAdded));
 }
 
 /** Load button: reload the files in the form. */
@@ -46,7 +48,7 @@ async function loadFromForm() {
   await flushSummary();
   try {
     applySnapshot(await loadFilesFromForm());
-    setStatus(...loadedMessage(A.data, A.recoded));
+    setStatus(...loadedMessage(A.data, A.recoded, A.autoAdded));
   } catch (e) {
     setStatus(e.message, true);
   }
@@ -55,13 +57,38 @@ async function loadFromForm() {
 function applySnapshot(snap) {
   A.data = snap;
   A.participants = new Map(snap.participants.map((p) => [p.id, p]));
-  Object.assign(A, buildCodeIndex(snap, A.participants));
+  buildIndex();
   fillSiteFilter(snap.participants);
   // The selection survives reloads via the URL hash, e.g. #pd:B:+training.
   const m = decodeURIComponent(location.hash.slice(1)).match(/^(pp|pd):(A|B):(.+)$/);
   if (!(A.sel && A.rowByFc.has(A.sel.fc))) A.sel = m && A.rowByFc.has(m[3]) ? { fc: m[3], k: m[1], g: m[2] } : null;
   if (!A.participants.has(A.pid)) A.pid = null;
   renderAll();
+}
+
+function buildIndex() {
+  Object.assign(A, buildCodeIndex(A.data, A.participants, A.combined));
+  A.sepHits = A.combined ? buildCodeIndex(A.data, A.participants, false).hits : A.hits;
+}
+
+/** "combine +/−/=" checkbox: switch between one row per code and one per code and modifier. */
+async function setCombined(on) {
+  await flushSummary();
+  const old = A.sel && A.rowByFc.get(A.sel.fc);
+  A.combined = on;
+  localStorage.setItem("prf-combine-mods", on ? "1" : "0");
+  if (A.data) buildIndex();
+  // Keep the same code selected: its combined row, or back to the modifier with the most hits.
+  if (old) {
+    const { k, g } = A.sel;
+    const n = (fc) => (fc && A.rowByFc.has(fc) ? codeCounts(fc, filteredParticipants())[g][k] : -1);
+    const options = on ? [old.kind === "proposal" ? old.fc : old.code]
+      : [old.fc, ...["+", "-", "="].map((m) => m + old.code)];
+    const best = options.reduce((b, fc) => (n(fc) > n(b) ? fc : b), null);
+    A.sel = n(best) >= 0 ? { fc: best, k, g } : null;
+    history.replaceState(null, "", A.sel ? `#${k}:${g}:${encodeURIComponent(A.sel.fc)}` : location.pathname);
+  }
+  if (A.data) renderAll();
 }
 
 // ------------------------------------------------------------ selection & counts
@@ -82,9 +109,9 @@ function groupNs(ps) {
 }
 
 /** How many participants in ps were given fc (by at least one coder), per group and transition. */
-function codeCounts(fc, ps) {
+function codeCounts(fc, ps, hits = A.hits) {
   const out = { A: { pp: 0, pd: 0 }, B: { pp: 0, pd: 0 } };
-  const byPid = A.hits.get(fc);
+  const byPid = hits.get(fc);
   if (!byPid) return out;
   for (const p of ps) {
     const h = byPid.get(p.id);
@@ -209,6 +236,9 @@ function renderCodeTable() {
       body.append(el("tr", { class: "theme-row" }, el("td", { colspan: 5 }, themeDot(color), r.group)));
     }
     const c = codeCounts(r.fc, ps);
+    // Combined concept codes: the count for each modifier, shown on hover.
+    const parts = A.combined && r.kind === "concept"
+      ? ["+", "-", "="].map((m) => [m, codeCounts(m + r.code, ps, A.sepHits)]) : [];
     // Each number is its own click target: that code for that group and transition.
     const cell = ([g, k]) => {
       const v = c[g][k], d = n[g][k];
@@ -217,6 +247,8 @@ function renderCodeTable() {
       return el("td", {
         class: "num cell" + (v ? "" : " zero") + (isSel(r.fc, k, g) ? " sel" : "") + (has ? " has-sum" : ""),
         title: `${modLabel(r.fc)}, ${cellLabel(g, k)}` + (d ? `: ${v}/${d} = ${Math.round((100 * v) / d)}%` : "") +
+          (parts.length ? "\n" + parts.map(([m, pc]) => `${modLabel(m + r.code)}: ${pc[g][k]}`).join(", ") +
+            "\n(one participant can have more than one)" : "") +
           (has ? "\n✎ has a summary" : ""),
         onclick: () => selectCode(r.fc, k, g),
       }, shown);
@@ -295,7 +327,7 @@ function applications(pid, k, fc = A.sel.fc) {
   const out = [];
   A.data.coders.forEach((coder, ci) => {
     for (const a of coder.annotations) {
-      if (a.participant_id === pid && a.full_code === fc && a.transition && tkind(a.transition) === k) out.push({ ci, a });
+      if (a.participant_id === pid && rowKey(a, A.data, A.combined) === fc && a.transition && tkind(a.transition) === k) out.push({ ci, a });
     }
   });
   return out;
@@ -310,6 +342,8 @@ function codeCard(p, k) {
     el("div", { class: "card-head" },
       el("strong", {}, p.id), el("span", { class: "where" }, ` ${p.site}`),
       el("span", { class: "card-coders" },
+        A.combined && A.rowByFc.get(A.sel.fc).kind === "concept" ? el("span", { class: "where", title: "Codes given (hover a highlight to see whose)" },
+          [...new Set(apps.map((x) => modLabel(x.a.full_code)))].sort().join(" ") + " · ") : null,
         el("span", { class: "where", title: "Coders who gave this code" }, `${coderIdx.length}/${nCoders} `),
         ...coderIdx.map(coderChip))));
 
@@ -398,16 +432,24 @@ function markedText(text, apps) {
   return box;
 }
 
-/** A clickable chip for a code (opens it for that transition and the participant's group). */
-function codeButton(fc, k, group) {
+/** An auto-added −X: counted by this page (_auto), or saved by a coder from the coding app. */
+const isAuto = (a) => !!a._auto || a.source === AUTO_SOURCE;
+
+/**
+ * A clickable chip for an applied code, labelled with its full code; opens its row (the combined
+ * one if +/-/= are combined) for that transition and the participant's group.
+ */
+function codeButton(a, k, group) {
   const g = GROUPS.includes(group) ? group : GROUPS[0];
+  const fc = rowKey(a, A.data, A.combined);
   const r = A.rowByFc.get(fc) || {};
   const color = r.kind === "proposal" ? PROPOSAL_COLOR : (A.themeColors.get(r.theme) || PATTERN_COLOR);
   return el("button", {
     class: "code-chip", style: `--strong:${color[0]};--tint:${color[1]}`,
-    title: (r.description ? r.description + "\n" : "") + `Open ${modLabel(fc)}, ${cellLabel(g, k)}`,
+    title: (r.description ? r.description + "\n" : "") + (isAuto(a) ? a.comment + "\n" : "") +
+      `Open ${modLabel(fc)}, ${cellLabel(g, k)}`,
     onclick: () => selectCode(fc, k, g),
-  }, modLabel(fc));
+  }, modLabel(a.full_code) + (isAuto(a) ? " (auto)" : ""));
 }
 
 /**
@@ -419,13 +461,14 @@ function participantView(pid) {
   const p = A.participants.get(pid);
   const coders = A.data.coders;
   const mine = coders.map((c) => c.annotations.filter((a) => a.participant_id === pid));
-  const codesIn = (ci, tr) => [...new Set(mine[ci].filter((a) => a.transition === tr).map((a) => a.full_code))];
+  // One annotation per distinct code a coder gave in a transition.
+  const codesIn = (ci, tr) => [...new Map(mine[ci].filter((a) => a.transition === tr).map((a) => [a.full_code, a])).values()];
 
   const table = el("table", { class: "pcodes" },
     el("tr", {}, el("th", {}, ""), ...coders.map((_, ci) => el("th", {}, coderChip(ci)))),
     ...NOTE_ORDER.map((tr) => el("tr", {},
       el("th", {}, A.data.noteColumns[tr]),
-      ...coders.map((_, ci) => el("td", {}, ...codesIn(ci, tr).map((fc) => codeButton(fc, tkind(tr), p.group)))))));
+      ...coders.map((_, ci) => el("td", {}, ...codesIn(ci, tr).map((a) => codeButton(a, tkind(tr), p.group)))))));
 
   const sections = A.data.questions.map((q) => {
     const times = A.data.times.filter((t) => (p.responses[q] || {})[t]);
@@ -449,7 +492,7 @@ function participantView(pid) {
         const body = text ? markedText(text, onNote)
           : el("div", { class: "text empty" }, c.notes_source ? "(no note)" : "(this highlights file has no notes)");
         return el("div", { class: "coder-note" }, coderChip(ci),
-          el("div", {}, body, fcs.length ? el("div", { class: "note-codes" }, ...fcs.map((fc) => codeButton(fc, k, p.group))) : null));
+          el("div", {}, body, fcs.length ? el("div", { class: "note-codes" }, ...fcs.map((a) => codeButton(a, k, p.group))) : null));
       }).filter(Boolean);
       if (!rows.length) return null;
       return el("div", { class: "pv-trans" }, el("div", { class: "time" }, A.data.noteColumns[tr]), ...rows);
@@ -565,6 +608,16 @@ function bindEvents() {
   $("#filter-search").addEventListener("input", onFilter);
   document.querySelectorAll(".group-filter input").forEach((i) => i.addEventListener("change", onFilter));
   $("#hide-unused").addEventListener("change", renderCodeTable);
+  $("#combine-mods").checked = A.combined;
+  $("#combine-mods").addEventListener("change", (ev) => setCombined(ev.target.checked));
+  $("#auto-minus").checked = autoMinusOn();
+  $("#auto-minus").addEventListener("change", (ev) => {
+    localStorage.setItem("prf-auto-minus", ev.target.checked ? "1" : "0");
+    if (!A.data) return;
+    buildIndex();
+    renderAll();
+    setStatus(ev.target.checked ? `Counting ${A.autoAdded} auto-added −code(s) in →delay-post.` : "Not counting auto-added −codes.");
+  });
   $("#code-search").addEventListener("input", renderCodeTable);
   document.addEventListener("keydown", onKey);
   // An async fetch may not finish while the page unloads; a beacon does.
