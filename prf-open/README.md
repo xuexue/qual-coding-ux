@@ -107,8 +107,6 @@ Where they show up:
   `−X`, with **Add** / **Add all** buttons; the participant list shows `⚠n`. An added `−X` is a
   normal code with no highlighted text (source `auto`), so it goes into the highlights JSON and
   codes CSV.
-- **Verify page** (http://127.0.0.1:5001/verify, or **Verify ↗** on the analysis page): every
-  coder's conflicts and missing `−X`, per participant, with the usual filters. Read-only.
 - **Analysis / quant pages**: the **auto −** checkbox (on by default) counts each coder's missing
   `−X` as given by that coder; display only, marked "(auto)". The quant page uses the same setting.
 

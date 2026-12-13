@@ -1,6 +1,6 @@
 "use strict";
-// Consistency checks on +/-/= codes (spec.txt, VERIFYING +/-/=), shared by the coding app,
-// the verify page and the analysis / quant pages. Rules, per participant, coder and question
+// Consistency checks on +/-/= codes (spec.txt, CHECKING +/-/=), shared by the coding app
+// and the analysis / quant pages. Rules, per participant, coder and question
 // (goodatml and discipline are checked separately):
 //
 //   Conflicts

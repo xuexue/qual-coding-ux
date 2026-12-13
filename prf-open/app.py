@@ -749,12 +749,6 @@ def quant_page():
     return render_template("quant.html")
 
 
-@app.route("/verify")
-def verify_page():
-    """Each coder's +/-/= conflicts and auto-added -codes (spec.txt, VERIFYING +/-/=)."""
-    return render_template("verify.html")
-
-
 @app.route("/api/analysis/state", methods=["GET"])
 def analysis_state():
     return jsonify(analysis_snapshot())

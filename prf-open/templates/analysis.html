@@ -11,7 +11,6 @@
     {% include "_files_form.html" %}
     <a id="page-link" href="/" title="Back to the coding app">← Coding app</a>
     <a class="page-link" href="/quant" title="Co-occurrence between codes">Quant ↗</a>
-    <a class="page-link" href="/verify" title="Check each coder's +/−/= codes for conflicts">Verify ↗</a>
     <div id="status"></div>
   </header>
 
@@ -33,7 +32,7 @@
       <div class="codes-head">
         <h2>Codes</h2>
         <label class="small" title="One row per code, counting participants given it with any modifier (+, − or =)"><input type="checkbox" id="combine-mods"> combine +/−/=</label>
-        <label class="small" title="Count −X in →delay-post for +X or =X in pre→post with no X coded in →delay-post (per coder and question; see the Verify page)"><input type="checkbox" id="auto-minus"> auto −</label>
+        <label class="small" title="Count −X in →delay-post for +X or =X in pre→post with no X coded in →delay-post (per coder and question)"><input type="checkbox" id="auto-minus"> auto −</label>
         <label class="small"><input type="checkbox" id="hide-unused" checked> hide unused</label>
       </div>
       <input id="code-search" placeholder="Filter codes…">
