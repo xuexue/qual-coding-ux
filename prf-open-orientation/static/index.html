@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orientation coding</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Orientation coding</h1>
+    <label>Data CSV <input id="p-data" size="28"></label>
+    <label title="Your own coding file. Every change is saved to it.">Coding JSON (yours) <input id="p-coding" size="28"></label>
+    <label title="Only used when your coding JSON does not exist yet: it starts as a copy of this seed.">Seed JSON (new file only) <input id="p-seed" size="22"></label>
+    <button id="load-btn">Load</button>
+    <span id="status"></span>
+    <a href="/irr" class="nav">IRR ↗</a>
+  </header>
+  <div class="main">
+    <aside id="side">
+      <div id="filters" class="filters"></div>
+      <div id="plist"></div>
+    </aside>
+    <section id="editor">
+      <div id="toolbar">
+        <div class="code-buttons" id="code-buttons"></div>
+        <p class="hint">Select words in any answer, then click a code or press 1–4 (0 clears).
+          Selections snap to whole words. j / k: next / previous participant.</p>
+      </div>
+      <div id="pmeta"></div>
+      <div id="answers"></div>
+      <div id="comment-wrap" hidden>
+        <label for="comment-box">Comment (this participant)</label>
+        <textarea id="comment-box" placeholder="Optional comment…"></textarea>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

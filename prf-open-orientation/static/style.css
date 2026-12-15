@@ -1,0 +1,185 @@
+:root {
+  --border: #ddd;
+  --bg: #fafafa;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: #222;
+  background: var(--bg);
+}
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+  font-size: 12px;
+}
+header h1 { font-size: 16px; margin: 0 8px 0 0; }
+header label { display: flex; align-items: center; gap: 4px; color: #555; }
+header input { font-size: 12px; padding: 3px 5px; border: 1px solid #ccc; border-radius: 4px; }
+header button, .id-tools button {
+  padding: 4px 12px;
+  border: 1px solid #444;
+  background: #222;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.id-tools button { background: #fff; color: #222; border-color: #bbb; padding: 3px 8px; margin: 2px 0; }
+#status { color: #555; min-width: 80px; }
+.error { color: #b3261e; }
+.nav { margin-left: auto; color: #2a5db0; text-decoration: none; font-size: 13px; }
+
+.main { flex: 1; display: flex; min-height: 0; }
+
+#side {
+  width: 250px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: #fff;
+  font-size: 13px;
+}
+.filters { padding: 8px 10px; border-bottom: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 6px; }
+.filters input[type=search] { width: 100%; padding: 4px 6px; }
+.id-tools { padding: 6px 10px; border-bottom: 1px solid #eee; }
+.id-tools textarea { width: 100%; min-height: 60px; font-size: 12px; }
+#plist, #idlist { overflow-y: auto; flex: 1; }
+.list-summary { padding: 6px 12px; color: #777; font-size: 12px; border-bottom: 1px solid #eee; }
+
+.row-item {
+  padding: 7px 12px;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.row-item small { color: #888; }
+.row-item:hover { background: #f3f3f3; }
+.row-item.active { background: #eef4ff; font-weight: 600; }
+.icon { flex-shrink: 0; font-size: 12px; }
+.icon.complete { color: #06a96a; }
+.icon.incomplete { color: #d9822b; }
+.icon.warn { color: #b3261e; }
+.id-row { justify-content: flex-start; }
+.id-row .id-name { flex: 1; }
+.id-row .cov { color: #888; font-size: 11px; }
+
+#editor, #results { flex: 1; padding: 0 24px 24px; overflow-y: auto; }
+
+#toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding: 12px 0 4px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 10px;
+}
+.code-buttons { display: flex; gap: 8px; margin-bottom: 4px; }
+.code-btn {
+  border: 1px solid #999;
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  background: #fff;
+}
+.code-btn kbd { font-size: 10px; opacity: 0.6; }
+.clear-btn { background: #eee; }
+.hint { font-size: 12px; color: #888; margin: 4px 0; }
+#pmeta { font-size: 13px; color: #555; margin: 6px 0 4px; }
+
+.question h2 { font-size: 14px; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; color: #444; }
+.times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.answer-label { font-size: 12px; font-weight: 600; color: #666; margin-bottom: 3px; }
+.no-answer { color: #aaa; font-size: 13px; font-style: italic; }
+.stale {
+  background: #fff4e5;
+  border: 1px solid #f0c36d;
+  color: #8a5a00;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.text-display {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 6px;
+  padding: 10px 12px;
+  user-select: text;
+}
+.text-display.compact { font-size: 14px; padding: 6px 10px; line-height: 1.6; }
+.w.coded { border-radius: 2px; }
+.w.uncoded { text-decoration: underline wavy #d9534f; text-decoration-skip-ink: none; }
+.w.mixed { background: repeating-linear-gradient(45deg, #ddd, #ddd 3px, #fff 3px, #fff 6px); }
+.w.disagree { outline: 2px solid #d62828; outline-offset: -1px; }
+.w.one-sided { outline: 1px dashed #888; outline-offset: -1px; }
+
+#comment-wrap { margin-top: 18px; }
+#comment-wrap label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+#comment-box {
+  width: 100%;
+  max-width: 700px;
+  min-height: 60px;
+  font-size: 14px;
+  font-family: inherit;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* IRR */
+.cards { display: flex; gap: 12px; margin: 16px 0 6px; }
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: #666;
+  min-width: 110px;
+}
+.card .big { font-size: 24px; font-weight: 600; color: #222; font-variant-numeric: tabular-nums; }
+.small { font-size: 12px; color: #666; }
+#results h3 { font-size: 14px; margin: 18px 0 6px; }
+#results h3 small { font-weight: normal; color: #888; }
+table.matrix, table.stats { border-collapse: collapse; font-size: 13px; background: #fff; font-variant-numeric: tabular-nums; }
+table.matrix th, table.matrix td, table.stats th, table.stats td {
+  border: 1px solid #e4e4e4;
+  padding: 4px 10px;
+  text-align: right;
+}
+table.matrix th, table.stats th { background: #f5f5f5; font-weight: 600; }
+table.stats td:first-child, table.stats th:first-child { text-align: left; }
+table.matrix td.diag { background: #e7f6ee; font-weight: 600; }
+table.matrix td.off { background: #fdecec; }
+table.matrix td.tot { color: #777; }
+table.clickable tr[data-id] { cursor: pointer; }
+table.clickable tr[data-id]:hover { background: #f3f7ff; }
+table.clickable tr.active { background: #eef4ff; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.legend { font-size: 12px; color: #555; display: flex; gap: 12px; margin-bottom: 4px; }
+.irr-answer { margin-bottom: 12px; }
+.coder-line { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 4px; }
+.coder-tag { width: 64px; flex-shrink: 0; font-size: 11px; color: #777; padding-top: 8px; }
+.coder-line .text-display { flex: 1; }

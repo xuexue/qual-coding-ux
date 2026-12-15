@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orientation coding: IRR</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>IRR</h1>
+    <label>Data CSV <input id="p-data" size="26"></label>
+    <label>Coder 1 JSON <input id="p-a" size="26"></label>
+    <label>Coder 2 JSON <input id="p-b" size="26"></label>
+    <button id="load-btn">Load</button>
+    <span id="status"></span>
+    <a href="/" class="nav">Coding ↗</a>
+  </header>
+  <div class="main">
+    <aside id="side">
+      <div id="filters" class="filters"></div>
+      <div class="id-tools">
+        <button id="tick-shown">Tick shown</button>
+        <button id="untick-shown">Untick shown</button>
+        <button id="tick-both">Tick shown coded by both</button>
+        <details>
+          <summary>Paste a list of IDs</summary>
+          <textarea id="paste-ids" placeholder="IDs separated by commas, spaces or new lines"></textarea>
+          <button id="use-pasted">Use exactly these IDs</button>
+          <div id="paste-report" class="small"></div>
+        </details>
+      </div>
+      <div id="idlist"></div>
+    </aside>
+    <section id="results">
+      <p class="hint" id="intro">Load the data CSV and two coders' coding JSON files, then tick the IDs to compare.</p>
+      <div id="summary"></div>
+      <div id="tables"></div>
+      <div id="detail"></div>
+    </section>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/irr.js"></script>
+</body>
+</html>

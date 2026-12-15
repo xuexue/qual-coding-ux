@@ -26,6 +26,37 @@ add the json file paths, and then I will try to run it myself.
 The json files themselves (both input and output) are off-limits to Claude.
 Do not attempt to read them.
 
+Inputs: the participant data CSV (the same one used in ../prf-open, since the
+highlight offsets point into its text), any number of ../prf-open highlights
+JSON files, and the orientation codebook. The paths are left blank in the script
+for me to fill in.
+
+Mapping rules. The output is only the seed, so anything unclear is left
+uncoded and the coders fix it:
+
+- Only highlights on a participant's answer (goodatml or discipline) are used.
+  Highlights on the coders' notes are ignored, and so are auto-added codes
+  (they have no highlighted text).
+- The modifier says which answer contains the idea, so a highlight is used only
+  if its modifier fits the answer it sits on:
+    pre->post:             "+X" / "=X" on the Post answer, "-X" on the Pre answer
+    pre/post->delay-post:  "+X" / "=X" on the Delay-post answer, "-X" on the Pre answer
+  ("-X" on the Post answer in pre/post->delay-post is not used for now; this is
+  a setting in the script.) Pattern codes, and anything else, are not used.
+- The same hard-coded code merges as ../prf-open (e.g. overfitting ->
+  overfitting-underfitting) are applied first. Then the code name must match the
+  codebook exactly; if it doesn't, or the code has no orientation in the
+  codebook, that code is not used.
+- A word gets a highlight's orientation if the highlight touches any part of it.
+  The orientations of all highlights on one word (from all input files) are
+  combined:
+    one orientation                      -> that orientation
+    model + apply (or "both" + either)   -> both
+    neither + anything else              -> uncoded (unclear)
+  Words with no usable highlight stay uncoded.
+- How to resolve conflicts between the multiple input files will be decided
+  later; for now they are combined by the same rules.
+
 ### Application Itself
 
 The application itself should be very similar to ../prf-knowledge,
@@ -44,5 +75,32 @@ implement in this app:
  - user select the IDs to include in the comparision
  - ...and the two JSON files to compare
  - compute IRR for these IDs, on a "per word" level
+
+Decisions made with Claude:
+
+Codes: model, apply, both, neither. There is no "Empty/ I don't know answer"
+code: "neither" covers it.
+
+Coding:
+- Same stack and feel as ../prf-knowledge (Flask, select text and press a key).
+- Every participant with an id is listed for now (no include/exclude filter
+  existed in ../prf-knowledge; I will work on the filtering). The list can be
+  filtered by site, group A/B and a search box.
+- For the selected participant, show the goodatml and discipline answers at
+  Pre, Post and Delay-post. Select words and press 1-4 (0 clears); selections
+  snap to whole words. Uncoded words are marked. One optional comment per
+  participant.
+- Each coder has their own coding JSON, saved on every change. A new coding
+  file starts as a copy of the seed. Only JSON is written (no CSV).
+- If an answer's text changes after it was coded, the answer is flagged,
+  since its offsets may no longer line up.
+
+IRR:
+- The unit is one word, pooled across both questions and all three time points
+  (pre/post/delay-post doesn't matter for the IRR itself).
+- Words that either coder left uncoded are left out (and counted separately).
+- Show Cohen's kappa and percent agreement, the confusion matrix, per-code
+  agreement, a breakdown by question and by participant, and, for a chosen
+  participant, both coders' codes word by word with disagreements marked.
 
 
