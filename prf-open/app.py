@@ -400,6 +400,7 @@ def snapshot():
         "noteColumns": NOTE_COLUMNS,
         "proposeCode": PROPOSE_CODE,
         "proposeLabel": PROPOSE_LABEL,
+        "codeMerges": CODE_MERGES,  # named in the "not in the codebook" check
     }
 
 

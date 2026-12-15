@@ -86,7 +86,11 @@ li.selected .badge { background: rgba(255,255,255,.25); color: #fff; }
 .check { margin: 2px 0; }
 .check-kind { font-weight: 600; }
 .check.conflict .check-kind { color: #a3261b; }
-.check.inferred .check-kind { color: #8a4b00; }
+/* Missing −code in →delay-post: a different font, so it reads apart from the conflicts. */
+.check.inferred { font-family: Georgia, "Times New Roman", serif; font-style: italic; color: #5a4a2a; }
+.check.inferred .check-kind { color: #8a4b00; font-style: normal; }
+.check.inferred button { font-family: inherit; font-style: normal; }
+.check.unknown .check-kind { color: #555; }
 .checks button { font-size: 11px; padding: 0 6px; }
 .checks .add-all { margin-top: 4px; }
 

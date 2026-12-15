@@ -190,12 +190,21 @@ Auto-added "-":
   i.e. "-X" in pre/post->delay-post. This only applies if the participant answered that question
   at Delay-post, or if "return-to-pre" was coded in pre/post->delay-post.
 
+Not in the codebook:
+
+- Any code the coder applied (other than "propose new code") whose name is not in the current
+  codebook is reported, once per transition and code (e.g. "+overfitting is not in the
+  codebook"). If the code is listed in CODE_MERGES, the report names the code it was merged into.
+
 Where the checks appear:
 
-- In the coding app, above the notes of the selected participant: the conflicts (fixed by hand)
-  and the missing "-X", each with an "Add" button (and "Add all"). An added "-X" is saved to the
-  coder's highlights JSON and codes CSV like any code, with no highlighted text (source "auto",
-  comment "auto-added: <reason>"). The participant list shows the number of open checks.
+- In the coding app, above the notes of the selected participant: the conflicts and the codes
+  not in the codebook (both fixed by hand), then the missing "-X" in pre/post->delay-post, each
+  with an "Add" button (and "Add all"). The missing "-X" are reported in a different font
+  (an italic serif) from the conflicts, so they are easy to tell apart. An added "-X" is saved to
+  the coder's highlights JSON and codes CSV like any code, with no highlighted text (source
+  "auto", comment "auto-added: <reason>"). The participant list shows the number of open checks
+  (conflicts, codes not in the codebook and missing "-X").
 - On the analysis page, an "auto −" checkbox (on by default, remembered in the browser) counts
   each coder's missing "-X" as if that coder had given it, after the code merges. These are not
   written to the coders' files, and are marked "(auto)" where codes are listed. The quant page

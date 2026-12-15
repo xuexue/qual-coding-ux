@@ -109,11 +109,14 @@ The rules (in `static/checks.js`) run on each coder's own codes, per participant
   in pre→post but `+X` or `=X` in →delay-post.
 - **Auto-added −**: `+X` or `=X` in pre→post and no `X` in →delay-post gives `−X` in
   →delay-post, if the participant answered that question at delay-post (or `return-to-pre` was coded).
+- **Not in the codebook**: any applied code (other than proposals) whose name is not in the
+  current codebook; codes in `CODE_MERGES` say what they were merged into.
 
 Where they show up:
 
-- **Coding app**: a box above the notes lists the selected participant's conflicts and missing
-  `−X`, with **Add** / **Add all** buttons; the participant list shows `⚠n`. An added `−X` is a
+- **Coding app**: a box above the notes lists the selected participant's conflicts and codes not
+  in the codebook, then the missing `−X` in an italic serif font, with **Add** / **Add all**
+  buttons; the participant list shows `⚠n` (all three counted). An added `−X` is a
   normal code with no highlighted text (source `auto`), so it goes into the highlights JSON and
   codes CSV.
 - **Analysis / quant pages**: the **auto −** checkbox (on by default) counts each coder's missing

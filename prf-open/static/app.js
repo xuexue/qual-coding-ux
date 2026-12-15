@@ -107,7 +107,7 @@ function renderParticipants() {
     const nNotes = expected.filter((k) => (notes[k] || "").trim()).length;
     const nCodes = annotationsFor(p.id).length;
     const chk = checksFor(p);
-    const nChk = chk.conflicts.length + chk.inferred.length;
+    const nChk = chk.conflicts.length + chk.inferred.length + chk.unknown.length;
     const nDiff = S.mode === "compare" && C.loaded ? compareDiffCount(p.id) : null;
     const badges = [
       nDiff ? el("span", { class: "badge diff", title: `${nDiff} code(s) differ from the other coders` }, `≠${nDiff}`) : null,
@@ -276,25 +276,36 @@ function renderHighlighted(container, text, anns, pending = null) {
 
 // ------------------------------------------------------------ +/−/= checks (checks.js)
 
-/** This coder's conflicts and missing −X for one participant. */
+/** This coder's conflicts, missing −X and codes not in the codebook, for one participant. */
 function checksFor(p) {
-  return checkParticipant(annotationsFor(p.id), S.data.questions, (q) => answeredDelay(p, q),
-    patternTester(S.data.codebook));
+  const anns = annotationsFor(p.id);
+  return {
+    ...checkParticipant(anns, S.data.questions, (q) => answeredDelay(p, q), patternTester(S.data.codebook)),
+    unknown: unknownCodes(anns, S.data.codebook, S.data.proposeCode, S.data.codeMerges || {}),
+  };
 }
 
 function checkTitle(chk) {
   return [...chk.conflicts.map((c) => `conflict (${c.question}): ${c.message}`),
+    ...chk.unknown.map((u) => `${u.message} (${S.data.noteColumns[u.transition] || u.transition})`),
     ...chk.inferred.map((i) => `missing −${i.code} (${i.question} →delay-post): ${i.reason}`)].join("\n");
 }
 
-/** Above the notes: conflicts to fix by hand, and −X codes that can be added with a click. */
+/**
+ * Above the notes: conflicts and codes not in the codebook (fixed by hand), then the missing
+ * −X in →delay-post (in a different font), which can be added with a click.
+ */
 function checksBox(p) {
   const chk = checksFor(p);
-  if (!chk.conflicts.length && !chk.inferred.length) return el("div", { class: "checks ok" }, "✓ +/−/= consistent");
+  if (!chk.conflicts.length && !chk.inferred.length && !chk.unknown.length) {
+    return el("div", { class: "checks ok" }, "✓ +/−/= consistent");
+  }
   const label = (k) => S.data.noteColumns[k] || k;
   return el("div", { class: "checks" },
     ...chk.conflicts.map((c) => el("div", { class: "check conflict" },
       el("span", { class: "check-kind" }, "⚠ conflict"), ` ${c.question}: ${c.message}`)),
+    ...chk.unknown.map((u) => el("div", { class: "check unknown" },
+      el("span", { class: "check-kind" }, "? not in codebook"), ` ${label(u.transition)}: ${u.message}`)),
     ...chk.inferred.map((i) => el("div", { class: "check inferred" },
       el("span", { class: "check-kind" }, `−${i.code}`),
       ` → ${label(i.transition)}: ${i.reason} `,

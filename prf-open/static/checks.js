@@ -10,6 +10,8 @@
 //   Auto-added −
 //   - +X or =X in pre→post and no X at all in →delay-post (only if there is a delay-post answer
 //     to that question, or return-to-pre was coded) means X went away: −X in →delay-post.
+//   Not in the codebook (unknownCodes)
+//   - any applied code whose name is no longer in the codebook.
 
 const RETURN_TO_PRE = "return-to-pre";
 const CHECK_MODS = ["+", "-", "="];
@@ -75,6 +77,26 @@ function checkParticipant(apps, questions, hasDelay, isPattern) {
     }
   }
   return { conflicts, inferred };
+}
+
+/**
+ * Codes one coder applied to one participant that are not in the codebook (proposals aside),
+ * once per transition and full code. merges: CODE_MERGES (old name -> new name), named in the
+ * message when the code has one.
+ * Returns [{transition, code, full_code, message}].
+ */
+function unknownCodes(apps, codebook, proposeCode, merges = {}) {
+  const known = new Set(codebook.map((c) => c.code));
+  const out = new Map();
+  for (const a of apps) {
+    if (a.code === proposeCode || known.has(a.code) || !a.transition) continue;
+    const key = `${a.transition} ${a.full_code}`;
+    if (out.has(key)) continue;
+    const label = a.full_code.replace(/^-/, "−");
+    out.set(key, { transition: a.transition, code: a.code, full_code: a.full_code,
+      message: `${label} is not in the codebook` + (merges[a.code] ? ` (merged into ${merges[a.code]})` : "") });
+  }
+  return [...out.values()];
 }
 
 /** isPattern(code) from a codebook ([{code, kind}]). */
