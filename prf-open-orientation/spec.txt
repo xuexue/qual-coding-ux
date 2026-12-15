@@ -1,0 +1,48 @@
+## Spec
+
+This is the specification written for the qualitative coding web-app,
+for Claude/Cursor/etc to develop the actual web application.
+
+This application takes in the same data and json files as
+../prf-open but we decided to collapse the codes into the same 4 codes
+as in ../prf-knowledge : model, apply, both, neither. 
+The codebook mapping is in "open_codebook_oct29_orientation.csv".
+
+### Porting 
+
+Claude is used to write a python script that makes the initial mapping.
+This initial mapping uses the json files outputted by ../prf-open
+(in particular the highlight ranges for each code),
+along with the codebook at "open_codebook_oct29_orientation.csv".
+There are multiple files provided for the initial mapping for the 
+initial json used by this application.
+
+Multiple json inputs will be provided. The goal is to produce a single
+json output file as a seed for multiple coders to use.
+
+Do not run this python script yet. Wait for me to read it over,
+add the json file paths, and then I will try to run it myself.
+
+The json files themselves (both input and output) are off-limits to Claude.
+Do not attempt to read them.
+
+### Application Itself
+
+The application itself should be very similar to ../prf-knowledge,
+but a student's answer to both the "goodatml" and "discipline" field
+will be coded.
+
+If there is a filter in ../prf-knowledge with a list of IDs to include/exclude,
+please use that filter. If not, let me know and I will work on the filtering.
+Please focus on the JSON comparison file (not the CSV like ../prf-knowledge,
+since that didn't work so well).
+
+I have also moved over irr.py, which was an old file used to compute IRR 
+using the ../prf-knowledge csv data. IT's a bit clunky but I'd like you to
+use it to understand the type of IRR comparison that you should also
+implement in this app:
+ - user select the IDs to include in the comparision
+ - ...and the two JSON files to compare
+ - compute IRR for these IDs, on a "per word" level
+
+

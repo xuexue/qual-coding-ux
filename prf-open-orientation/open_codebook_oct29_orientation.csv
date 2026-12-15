@@ -1,0 +1,47 @@
+theme,code,orientation
+Describing the ML process,training,
+Describing the ML process,building,apply
+Describing the ML process,refinement,model
+Describing the ML process,data,
+Describing the ML process,optimization,model
+Describing the ML process,supervised-prediction,both
+Describing the ML process,data-pattern,apply
+Describing the ML process,self-improvement,neither
+Making informed choices,making-informed-choices,apply
+Making informed choices,model-selection,apply
+Making informed choices,data-selection,apply
+Making informed choices,feature-selection,apply
+Making informed choices,appropriate-use,apply
+Making informed choices,tentative-limitation,
+Understanding and interpreting,understanding,model
+Understanding and interpreting,model-breadth,model
+Understanding and interpreting,foundations_ms,model
+Understanding and interpreting,foundations_programming,apply
+Understanding and interpreting,exploration,apply
+Understanding and interpreting,interpretation,
+Judging model quality,accuracy,both
+Judging model quality,evaluation,
+Judging model quality,overfitting-underfitting,model
+Judging model quality,hyperparameters,apply
+Judging model quality,generalization,apply
+Judging model quality,efficiency,neither
+Judging model quality,data-leakage,apply
+Connecting ML to practice,real-world-use,apply
+Connecting ML to practice,programming,apply
+Connecting ML to practice,debugging,
+Connecting ML to practice,innovation,neither
+Connecting ML to practice,communication,neither
+Connecting ML to practice,reproducibility,apply
+Continuing to learn,curiosity,neither
+Continuing to learn,learning-pathways,neither
+Continuing to learn,keeping-current,neither
+Wording and focus,terms,
+Wording and focus,AGI,
+Wording and focus,personification,
+Wording and focus,narrower-focus,model
+Wording and focus,elaboration,
+Ethics and social impact,fairness,
+Ethics and social impact,responsible-use,
+Patterns across time,return-to-pre,
+Patterns across time,combination,
+Patterns across time,system-to-practitioner,
