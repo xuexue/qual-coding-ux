@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PRF split coding</title>
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+</head>
+<body>
+  <header id="topbar">
+    <form id="load-form">
+      <label title="Participant responses CSV (the same as prf-open)">Data <input name="data" placeholder="responses.csv"></label>
+      <label title="Codebook CSV (the same as prf-open; pattern codes are not used)">Codebook <input name="codebook" placeholder="codebook.csv"></label>
+      <label title="Your split coding JSON: every change is saved to it (created if missing)">Split JSON <input name="split" placeholder="x_split.json"></label>
+      <button type="submit">Load</button>
+    </form>
+    <a class="page-link" href="/compare" target="_blank" title="Agreement between coders' split JSON files">Compare ↗</a>
+    <div id="status"></div>
+  </header>
+
+  <main id="columns">
+    <section id="col-participants" class="col">
+      <h2>Participants</h2>
+      <div class="filters">
+        <select id="filter-site"><option value="">All sites</option></select>
+        <div class="group-filter">
+          <label><input type="checkbox" value="A" checked> A</label>
+          <label><input type="checkbox" value="B" checked> B</label>
+        </div>
+        <input id="filter-search" placeholder="Search id…">
+      </div>
+      <ul id="participant-list"></ul>
+    </section>
+
+    <section id="col-responses" class="col">
+      <h2>Responses <span id="current-pid"></span></h2>
+      <p class="hint">Select text in one answer and pick a code. Each time step is coded on its own;
+        codes have no +/−/=. j / k: next / previous participant.</p>
+      <div id="responses"><p class="empty">Load a split JSON (made from prf-open's files by import_split.py).</p></div>
+    </section>
+
+    <section id="col-codes" class="col">
+      <div id="codebook"></div>
+      <div id="proposals"></div>
+      <div id="import-info"></div>
+    </section>
+  </main>
+
+  <script src="{{ static_url('common.js') }}"></script>
+  <script src="{{ static_url('app.js') }}"></script>
+</body>
+</html>

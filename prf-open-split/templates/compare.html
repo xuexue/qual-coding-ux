@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PRF split coding — compare coders</title>
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+</head>
+<body class="compare-page">
+  <header id="topbar">
+    <form id="compare-form">
+      <label>Data <input name="data" placeholder="responses.csv"></label>
+      <label>Codebook <input name="codebook" placeholder="codebook.csv"></label>
+      <label class="files-label" title="One split JSON per line: Coder 1, 2, 3 in this order">Coders' split JSON
+        <textarea name="files" rows="3" placeholder="one path per line"></textarea></label>
+      <button type="submit">Load</button>
+    </form>
+    <a class="page-link" href="/" title="Back to coding">Coding ↗</a>
+    <div id="status"></div>
+  </header>
+
+  <main id="columns" class="compare-columns">
+    <section id="col-participants" class="col">
+      <button type="button" id="summary-btn" class="summary-btn">Summary</button>
+      <h2>Participants</h2>
+      <div class="filters">
+        <select id="filter-site"><option value="">All sites</option></select>
+        <div class="group-filter">
+          <label><input type="checkbox" value="A" checked> A</label>
+          <label><input type="checkbox" value="B" checked> B</label>
+        </div>
+        <input id="filter-search" placeholder="Search id…">
+        <label class="small"><input type="checkbox" id="only-all"> only coded by every coder</label>
+        <label class="small"><input type="checkbox" id="with-proposals"> count propose-new-code</label>
+      </div>
+      <ul id="participant-list"></ul>
+    </section>
+
+    <section id="col-results" class="col">
+      <div id="results"><p class="empty">Load two or more coders' split JSON files.</p></div>
+    </section>
+  </main>
+
+  <script src="{{ static_url('common.js') }}"></script>
+  <script src="{{ static_url('compare.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+## Spec
+
+This application uses the same data and codes as ../prf-open, but WITHOUT the +/-/=
+modifiers, and each time step (Pre, Post, Delay-post) of each question (goodatml,
+discipline) is coded separately. Pattern codes such as "return-to-pre" have no +/-/= and
+are not used.
+
+Same tech stack as ../prf-open (Flask, select text, pick a code).
+
+### Importing from prf-open (import_split.py)
+
+All of the importing logic is in import_split.py, not in the app. By default it imports every
+file in DEFAULT_CODERS (the same as prf-open's DEFAULT_CODERS): x_highlights.json -> x_split.json in DEFAULT_DATA_DIR. Only JSON
+is written, no CSV. Highlight fragments are given a code
+on the answer they sit on:
+
+- "-code" or "=code" highlighted on the Pre answer -> code on the Pre answer.
+- "+code" or "=code" highlighted on the Post / Delay-post answer -> code on that answer.
+- Anything else ("-code" on Post, "+code" on Pre, highlights on notes, auto-added codes with
+  no highlighted text, propose-new-code, pattern codes) is not used.
+- Codes in EXCLUDED_CODES ("terms", "elaboration") are not used anywhere in this app: not offered, not
+  imported, and dropped when a split JSON is read.
+- prf-open's CODE_MERGES are applied. Overlapping highlights of the same code on the same
+  answer are merged into one. Codes not in the codebook are kept (shown grey).
+
+The participant data and the coders' files are off-limits to Claude: the user runs the
+script.
+
+### Coding app (/)
+
+- Participants list with site / group / search filters (as prf-open).
+- For the selected participant, each answer (question x time step) is shown with its codes
+  underneath. Select text in one answer, pick a code (popup with autocomplete, or the
+  codebook chips). "Propose new code" as in prf-open.
+- Every change is saved to the coder's split JSON (no CSV).
+
+### Compare (/compare)
+
+Read only: two or more coders' split JSON files (default: the three that import_split.py
+writes). Shows how much they agree:
+
+- Unit: one code on one answer, present or not. A coder only counts for the participants they
+  coded (gave at least one code); a participant is compared if two or more coders coded it
+  (option: only participants coded by every coder).
+- Positive agreement (pooled pairwise Dice), share of codes every coder gave, Fleiss' kappa
+  (participants coded by all), Cohen's kappa per pair; broken down by question and time
+  step, by code, and by participant.
+- Clicking a participant shows each answer with every coder's highlights and a table of which
+  coder gave which code, disagreements tinted.
