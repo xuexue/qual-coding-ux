@@ -28,11 +28,32 @@ JSON is written, no CSV. The script prints what it used and what it skipped. The
 | `+X` or `=X` on the **Post** / **Delay-post** answer | `X` on that answer |
 | `-X` on Post, `+X` on Pre, on a note, auto-added, propose-new-code, pattern codes (`return-to-pre`) | not used |
 
-`CODE_MERGES` (as in prf-open) is applied. Codes in `EXCLUDED_CODES` (`split_common.py`, now
-`terms` and `elaboration`) are not used anywhere. They aren't offered for coding, aren't imported, and are dropped
-when a split JSON is read. Overlapping highlights of the same code on one answer
-become one highlight, and `imported_from` records the prf-open codes behind it. Codes not in the
-codebook are kept and shown in grey.
+Code rules, in `split_common.py`, apply on import, whenever the app reads a split JSON
+(coding, Compare and Stats), and when you apply a code:
+
+- `CODE_MERGES` renames codes, ignoring case: `overfitting` → `overfitting-underfitting`,
+  `programming` → `foundations_programming`, `AGI` → `general-ai`. The codebook offers the new
+  name only.
+- `MODIFIED_CODES`: `-narrower-focus` reads as "less narrowly focused" and becomes `general-ai`
+  on whichever answer it sits on. The usual modifier/time-step rule does not apply to it.
+  `narrower-focus` itself is not a code here (it's in `EXCLUDED_CODES`), so `+narrower-focus`
+  and `=narrower-focus` are not used.
+- `IMPLIED_CODES`: a highlight of `data-selection`, `feature-selection` or `data-patterns` always
+  comes with a `data` highlight on the same text (`source: "implied"`), unless a `data`
+  highlight already covers it. Removing the implying highlight also removes its implied one. You
+  can't remove `data` while a code that implies it is still on that text.
+- `EXCLUDED_CODES` (`terms`, `elaboration`, `narrower-focus`) are not used anywhere. They aren't offered for
+  coding, aren't imported, and are dropped when a split JSON is read.
+
+Overlapping highlights of the same code on one answer become one highlight, and
+`imported_from` records the prf-open codes behind it. Codes not in the codebook are kept and
+shown in grey.
+
+**Notes.** The coder's prf-open notes are copied into the split JSON (`notes`). They come from
+the highlights JSON, or for older files from the coder's notes CSV (the one recorded in the file,
+else `x.csv` next to `x_highlights.json`). The coding page shows them in a yellow box below each
+question's answers, one box per transition (Pre → Post, Pre/Post → Delay-post). The notes can be
+edited there and are saved to the split JSON as you type (prf-open's files are not changed).
 
 ## 2. Coding (`python app.py`, http://127.0.0.1:5005)
 
@@ -80,7 +101,9 @@ Code frequencies at Pre, Post and Delay-post, from the same files as Compare. No
 ```json
 {"format": "prf-open-split", "version": 1, "saved_at": "…",
  "files": {"data": "…", "codebook": "…"},
- "import": {"source": "…", "stats": {…}, "rules": {…}, "not_in_codebook": {…}},
+ "import": {"source": "…", "stats": {…}, "rules": {…}, "not_in_codebook": {…}, "notes_source": "…"},
+ "note_columns": {"goodatml_pp": "goodatml: pre->post", …},
+ "notes": {"P-A-01": {"goodatml_pp": "…", "discipline_pd": "…"}},
  "highlights": [{"annotation_id": "…", "participant_id": "…", "field": "goodatml|1-Pre",
                  "start": 3, "end": 15, "text": "…", "code": "training", "theme": "…",
                  "comment": "", "source": "imported" | "coded",

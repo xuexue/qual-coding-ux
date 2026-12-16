@@ -17,9 +17,9 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 
 from split_common import (
-    DEFAULT_CODERS, DEFAULT_PATHS, EXCLUDED_CODES, FORMAT, PROPOSE_CODE, PROPOSE_LABEL,
-    QUESTIONS, TIMES, concept_codes, parse_codebook, parse_data, split_path_for, utf16_offsets,
-    write_split_json,
+    DEFAULT_CODERS, DEFAULT_PATHS, EXCLUDED_CODES, FORMAT, IMPLIED_CODES, NOTE_COLUMNS,
+    PROPOSE_CODE, PROPOSE_LABEL, QUESTIONS, TIMES, add_implied, concept_codes, merge_target,
+    parse_codebook, parse_data, split_path_for, utf16_offsets, write_split_json,
 )
 
 app = Flask(__name__)
@@ -50,17 +50,26 @@ state = {
 
 HIGHLIGHT_FIELDS = [
     "annotation_id", "participant_id", "field", "start", "end", "text",
-    "code", "theme", "comment", "source", "imported_from", "created_at",
+    "code", "theme", "comment", "source", "implied_by", "imported_from", "created_at",
 ]
+# Kept from the split JSON when it is rewritten: the import record and the coder's prf-open notes.
+META_KEYS = ("import", "note_columns", "notes")
 
 
 def expand(p):
     return str(Path(p.strip()).expanduser()) if p and p.strip() else ""
 
 
-def read_split(path):
-    """(highlights, meta) from a split JSON. meta holds the "import" record, if any.
-    Highlights of an EXCLUDED_CODES code are dropped."""
+def themes_of(codebook):
+    return {c["code"]: c["theme"] for c in concept_codes(codebook)}
+
+
+def read_split(path, themes=None):
+    """(highlights, meta, added) from a split JSON. meta holds META_KEYS found in it.
+
+    The code rules (split_common.py) are applied, so files made before a rule changed read
+    the same as new ones: CODE_MERGES renames codes, highlights of an EXCLUDED_CODES code are
+    dropped, and IMPLIED_CODES highlights are added where missing (returned as added)."""
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
     if not isinstance(doc, dict) or not isinstance(doc.get("highlights"), list):
@@ -69,9 +78,14 @@ def read_split(path):
         raise ValueError(f"{path} is a '{doc.get('format')}' file, not a split coding file")
     out = []
     for item in doc["highlights"]:
-        if not isinstance(item, dict) or item.get("code") in EXCLUDED_CODES:
+        if not isinstance(item, dict):
             continue
         h = {k: item.get(k, "") for k in HIGHLIGHT_FIELDS}
+        h["code"] = merge_target(h["code"])
+        if h["code"] in EXCLUDED_CODES:
+            continue
+        if h["code"] != item.get("code") and themes and h["code"] in themes:
+            h["theme"] = themes[h["code"]]
         h["annotation_id"] = h["annotation_id"] or uuid.uuid4().hex[:12]
         try:
             h["start"], h["end"] = int(h["start"]), int(h["end"])
@@ -79,8 +93,9 @@ def read_split(path):
             h["start"], h["end"] = -1, -1
         h["imported_from"] = item.get("imported_from") or []
         out.append(h)
-    meta = {k: doc[k] for k in ("import",) if k in doc}
-    return out, meta
+    added = add_implied(out, themes)
+    meta = {k: doc[k] for k in META_KEYS if k in doc}
+    return out, meta, added
 
 
 def read_json(path):
@@ -119,6 +134,9 @@ def snapshot():
         "codebook": concept_codes(state["codebook"]),
         "highlights": state["highlights"],
         "import": state["meta"].get("import"),
+        "notes": state["meta"].get("notes") or {},
+        "noteColumns": NOTE_COLUMNS,
+        "impliedCodes": IMPLIED_CODES,
         "questions": QUESTIONS,
         "times": TIMES,
         "proposeCode": PROPOSE_CODE,
@@ -156,13 +174,21 @@ def api_load():
         paths, participants, codebook = load_inputs(body)
         if not paths["split"]:
             raise ValueError("A split JSON path is required (it is created if missing)")
-        highlights, meta = read_split(paths["split"]) if Path(paths["split"]).exists() else ([], {})
+        exists = Path(paths["split"]).exists()
+        highlights, meta, added = read_split(paths["split"], themes_of(codebook)) if exists else ([], {}, [])
     except (OSError, ValueError, csv.Error) as e:
         return jsonify({"error": str(e)}), 400
     state.update(paths=paths, participants=participants, codebook=codebook,
                  highlights=highlights, meta=meta, backed_up=set())
     save_session()
-    return jsonify(snapshot())
+    snap = snapshot()
+    if added:  # implied codes that were missing: save them (the original is kept as .bak)
+        try:
+            write_all()
+            snap["notice"] = f"Added {len(added)} implied code(s) (e.g. data for data-selection) and saved."
+        except (OSError, ValueError) as e:
+            snap["notice"] = f"Added {len(added)} implied code(s), but saving failed: {e}"
+    return jsonify(snap)
 
 
 @app.route("/api/highlights", methods=["POST"])
@@ -188,23 +214,57 @@ def add_highlight():
         "theme": body.get("theme", ""), "comment": body.get("comment", ""), "source": "coded",
         "imported_from": [], "created_at": datetime.now().isoformat(timespec="seconds"),
     }
+    before = list(state["highlights"])
     state["highlights"].append(h)
-    try:
-        write_all()
-    except (OSError, ValueError) as e:
-        state["highlights"].pop()
-        return jsonify({"error": str(e)}), 500
-    return jsonify(h)
-
-
-@app.route("/api/highlights/<hid>", methods=["DELETE"])
-def delete_highlight(hid):
-    before = state["highlights"]
-    state["highlights"] = [h for h in before if h["annotation_id"] != hid]
+    added = add_implied(state["highlights"], themes_of(state["codebook"]))
     try:
         write_all()
     except (OSError, ValueError) as e:
         state["highlights"] = before
+        return jsonify({"error": str(e)}), 500
+    # The new highlight first, then any implied ones (e.g. data for data-selection).
+    return jsonify({"highlights": [h, *added]})
+
+
+@app.route("/api/highlights/<hid>", methods=["DELETE"])
+def delete_highlight(hid):
+    """Remove a highlight and the implied highlights it brought. Implied codes still needed
+    by another highlight are added back (so "data" cannot be removed while a data-selection
+    highlight on that text remains)."""
+    before = state["highlights"]
+    gone = {hid} | {h["annotation_id"] for h in before
+                    if h.get("source") == "implied" and h.get("implied_by") == hid}
+    state["highlights"] = [h for h in before if h["annotation_id"] not in gone]
+    added = add_implied(state["highlights"], themes_of(state["codebook"]))
+    try:
+        write_all()
+    except (OSError, ValueError) as e:
+        state["highlights"] = before
+        return jsonify({"error": str(e)}), 500
+    return jsonify({"deleted": sorted(gone), "added": added})
+
+
+@app.route("/api/notes", methods=["POST"])
+def save_note():
+    """Set one note (participant x NOTE_COLUMNS key) in the split JSON; empty removes it."""
+    body = request.get_json(force=True) or {}
+    pid, key, value = body.get("participant", ""), body.get("key", ""), body.get("value", "")
+    if key not in NOTE_COLUMNS or pid not in state["participants"] or not isinstance(value, str):
+        return jsonify({"error": "bad note key or participant"}), 400
+    before = json.loads(json.dumps(state["meta"].get("notes") or {}))
+    notes = state["meta"].setdefault("notes", {})
+    entry = notes.setdefault(pid, {})
+    if value.strip():
+        entry[key] = value
+    else:
+        entry.pop(key, None)
+    if not entry:
+        notes.pop(pid, None)
+    state["meta"]["note_columns"] = NOTE_COLUMNS
+    try:
+        write_all()
+    except (OSError, ValueError) as e:
+        state["meta"]["notes"] = before
         return jsonify({"error": str(e)}), 500
     return jsonify({"ok": True})
 
@@ -269,7 +329,7 @@ def compare_load():
         for i, path in enumerate(files, 1):
             if not Path(path).exists():
                 raise ValueError(f"Coder {i}'s split JSON not found: {path}")
-            highlights, _ = read_split(path)
+            highlights, _, _ = read_split(path, themes_of(codebook))
             coders.append({"name": f"Coder {i}", "file": Path(path).name, "path": path,
                            "highlights": highlights})
     except (OSError, ValueError, csv.Error) as e:

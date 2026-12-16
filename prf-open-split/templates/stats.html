@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PRF split coding — code frequencies</title>
+  <link rel="stylesheet" href="{{ static_url('style.css') }}">
+</head>
+<body class="stats-page">
+  <header id="topbar">
+    <form id="compare-form">
+      <label>Data <input name="data" placeholder="responses.csv"></label>
+      <label>Codebook <input name="codebook" placeholder="codebook.csv"></label>
+      <label class="files-label" title="One split JSON per line; their codes are combined by set union">Coders' split JSON
+        <textarea name="files" rows="3" placeholder="one path per line"></textarea></label>
+      <button type="submit">Load</button>
+    </form>
+    <a class="page-link" href="/" title="Coding">Coding ↗</a>
+    <a class="page-link" href="/compare" title="Agreement between coders">Compare ↗</a>
+    <div id="status"></div>
+  </header>
+
+  <main id="columns" class="stats-columns">
+    <section id="col-options" class="col">
+      <h2>Code frequencies</h2>
+      <div class="filters">
+        <select id="filter-site"><option value="">All sites</option></select>
+        <div class="group-filter">
+          <label><input type="checkbox" value="A" checked> A</label>
+          <label><input type="checkbox" value="B" checked> B</label>
+        </div>
+        <input id="filter-search" placeholder="Search id…">
+      </div>
+      <div class="options">
+        <label>Question
+          <select id="opt-question">
+            <option value="goodatml">goodatml</option>
+            <option value="discipline">discipline</option>
+            <option value="either">either (union of both)</option>
+          </select></label>
+        <label><input type="checkbox" id="opt-split" checked> A and B in separate columns</label>
+        <label title="Only participants who answered this question at Pre, Post and Delay-post, so every time step has the same people">
+          <input type="checkbox" id="opt-same"> only participants who answered at all three time steps</label>
+        <label><input type="checkbox" id="opt-zero"> show codes nobody gave</label>
+        <label><input type="checkbox" id="opt-proposals"> count propose-new-code</label>
+      </div>
+      <div id="population" class="small"></div>
+    </section>
+
+    <section id="col-table" class="col">
+      <div id="freq"><p class="empty">Load the coders' split JSON files.</p></div>
+    </section>
+
+    <section id="col-detail" class="col">
+      <div id="detail"><p class="empty">Click a count to see those participants' answers.</p></div>
+    </section>
+  </main>
+
+  <script src="{{ static_url('common.js') }}"></script>
+  <script src="{{ static_url('stats.js') }}"></script>
+</body>
+</html>

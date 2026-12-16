@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import tempfile
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -29,13 +30,51 @@ FORMAT_VERSION = 1
 EXCLUDED_CODES = {
     "terms",
     "elaboration",
+    # Folded into general-ai (see MODIFIED_CODES): not a code of its own here.
+    "narrower-focus",
+    "narrow-focus",
+}
+
+# Codes renamed: old code name -> new code name, matched ignoring case. Applied on import, when
+# a split JSON is read, and to the codebook (the old name is offered under its new name).
+CODE_MERGES = {
+    "overfitting": "overfitting-underfitting",   # as in prf-open
+    "programming": "foundations_programming",
+    "foundation_programming": "foundations_programming",   # earlier misspelling of the new name
+    "agi": "general-ai",
+}
+
+# A prf-open code whose meaning is in its modifier as well: (modifier, code) -> split code.
+# "-narrower-focus" reads as "less narrowly focused", i.e. talking about AI in general, so its
+# highlight is coded general-ai on whichever answer it sits on (the usual modifier/time-step
+# rule is not applied to it). narrower-focus itself is in EXCLUDED_CODES, so "+narrower-focus"
+# and "=narrower-focus" (more / as narrowly focused: not general-ai) are not used.
+MODIFIED_CODES = {
+    ("-", "narrower-focus"): "general-ai",
+    ("-", "narrow-focus"): "general-ai",
+}
+
+# A highlight of one of these codes always comes with a highlight of the implied code on the
+# same text (added on import, when a split JSON is read, and when a code is applied).
+IMPLIED_CODES = {
+    "data-selection": "data",
+    "feature-selection": "data",
+    "data-patterns": "data",
+}
+
+# prf-open's notes: one per question and transition (keys and CSV headers as in prf-open).
+NOTE_COLUMNS = {
+    "goodatml_pp": "goodatml: pre->post",
+    "goodatml_pd": "goodatml: pre/post->delay-post",
+    "discipline_pp": "discipline: pre->post",
+    "discipline_pd": "discipline: pre/post -> delaypost",
 }
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = (HERE / ".." / ".." / "ml-prf-data" / "qual").resolve()
 DEFAULT_PATHS = {
     "data": DEFAULT_DATA_DIR / "qual_participant_view.csv",
-    "codebook": DEFAULT_DATA_DIR / "open_codebook_oct29.csv",
+    "codebook": DEFAULT_DATA_DIR / "open_codebook_dec16.csv",
 }
 # The three coders' prf-open highlights (prf-open's DEFAULT_CODERS), Coder 1, 2, 3 in this order.
 DEFAULT_CODERS = [
@@ -174,10 +213,68 @@ def parse_codebook(path):
     return codes
 
 
+_MERGES_LOWER = {k.lower(): v for k, v in CODE_MERGES.items()}
+
+
+def merge_target(code):
+    """The code after CODE_MERGES (followed through chains; case ignored)."""
+    seen = set()
+    while (code or "").lower() in _MERGES_LOWER and code.lower() not in seen:
+        seen.add(code.lower())
+        code = _MERGES_LOWER[code.lower()]
+    return code
+
+
 def concept_codes(codebook):
-    """The codes used here: the codebook without the pattern codes (they have no +/-/=) and
-    without EXCLUDED_CODES."""
-    return [c for c in codebook if c["kind"] == "concept" and c["code"] not in EXCLUDED_CODES]
+    """The codes used here: the codebook without the pattern codes (they have no +/-/=),
+    with CODE_MERGES applied (a merged code is listed once, under its new name) and without
+    EXCLUDED_CODES."""
+    out, seen = [], {}
+    for c in codebook:
+        if c["kind"] != "concept":
+            continue
+        code = merge_target(c["code"])
+        if code in EXCLUDED_CODES:
+            continue
+        if code in seen:
+            # The new name is in the codebook too: keep its own row (theme, description).
+            if c["code"] == code:
+                out[seen[code]] = c
+            continue
+        seen[code] = len(out)
+        out.append(c if c["code"] == code else {**c, "code": code, "merged_from": c["code"]})
+    return out
+
+
+def add_implied(highlights, themes=None, now=None):
+    """Add a highlight of the implied code (IMPLIED_CODES) for every highlight of an implying
+    code that has no highlight of the implied code covering its text on the same answer.
+    Changes highlights in place; returns the added ones (source "implied", implied_by the
+    annotation_id of the highlight that implies it)."""
+    themes = themes or {}
+    now = now or datetime.now().isoformat(timespec="seconds")
+    added = []
+    for h in list(highlights):
+        target = IMPLIED_CODES.get(h.get("code"))
+        if not target:
+            continue
+        covered = any(
+            o.get("code") == target and o.get("participant_id") == h.get("participant_id")
+            and o.get("field") == h.get("field") and o.get("start", 0) <= h.get("start", 0)
+            and o.get("end", 0) >= h.get("end", 0)
+            for o in highlights)
+        if covered:
+            continue
+        new = {
+            **{k: h.get(k) for k in ("participant_id", "field", "start", "end", "text")},
+            "annotation_id": uuid.uuid4().hex[:12], "code": target,
+            "theme": themes.get(target, ""), "comment": "", "source": "implied",
+            "implied_by": h.get("annotation_id", ""),
+            "imported_from": list(h.get("imported_from") or []), "created_at": now,
+        }
+        highlights.append(new)
+        added.append(new)
+    return added
 
 
 # ---------------------------------------------------------------- writing

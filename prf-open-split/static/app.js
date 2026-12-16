@@ -45,7 +45,8 @@ async function onLoad(ev) {
   try {
     const snap = await api("POST", "/api/load", formValues($("#load-form")));
     applySnapshot(snap);
-    setStatus(`Loaded ${snap.participants.length} participants, ${snap.highlights.length} highlights.`);
+    setStatus(`Loaded ${snap.participants.length} participants, ${snap.highlights.length} highlights.` +
+      (snap.notice ? ` ${snap.notice}` : ""));
   } catch (e) {
     setStatus(e.message, true);
   }
@@ -129,7 +130,8 @@ function renderResponses() {
         renderSpans(textEl, text, spanItems(text, mine), S.selection && S.selection.field === field ? S.selection : null);
         return el("div", { class: "response" },
           el("div", { class: "time" }, TIME_LABELS[t] || t), textEl, highlightList(mine));
-      }));
+      }),
+      notesBox(p.id, q));
   }));
 }
 
@@ -156,6 +158,52 @@ function originText(h) {
     `${(o.full_code || "").replace(/^-/, "−")}${o.transition ? ` (${o.transition})` : ""}`).join(", ");
 }
 
+function impliedByText(h) {
+  const parent = S.data.highlights.find((o) => o.annotation_id === h.implied_by);
+  return parent ? ` by ${labelOf(parent)}` : "";
+}
+
+const NOTE_LABELS = { pp: "Pre → Post", pd: "Pre/Post → Delay-post" };
+
+/** The notes on one question (imported from prf-open by import_split.py), editable; saved to
+ *  the split JSON when the box loses focus, or after a pause in typing. */
+function notesBox(pid, q) {
+  if (!S.data.notes) S.data.notes = {};
+  return el("div", { class: "notes" },
+    el("div", { class: "notes-head" }, "notes"),
+    ...Object.entries(NOTE_LABELS).map(([k, label]) => {
+      const key = `${q}_${k}`;
+      const ta = el("textarea", { class: "note-text", rows: "2", placeholder: "(no note)" });
+      ta.value = (S.data.notes[pid] || {})[key] || "";
+      const fit = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; };
+      let timer = null, saved = ta.value;
+      const save = async () => {
+        clearTimeout(timer);
+        const value = ta.value;
+        if (value === saved) return;
+        try {
+          await api("POST", "/api/notes", { participant: pid, key, value });
+          saved = value;
+          const entry = S.data.notes[pid] || (S.data.notes[pid] = {});
+          if (value.trim()) entry[key] = value; else delete entry[key];
+          setStatus(`Saved note (${q}, ${label}).`);
+        } catch (e) {
+          setStatus("Failed to save note: " + e.message, true);
+        }
+      };
+      ta.addEventListener("input", () => {
+        // Keep the draft locally too, so a re-render (e.g. applying a code) doesn't lose it;
+        // the pending save still goes out from this (possibly detached) box.
+        const entry = S.data.notes[pid] || (S.data.notes[pid] = {});
+        entry[key] = ta.value;
+        fit(); clearTimeout(timer); timer = setTimeout(save, 800);
+      });
+      ta.addEventListener("blur", save);
+      requestAnimationFrame(fit);
+      return el("label", { class: "note" }, el("span", { class: "note-label" }, label), ta);
+    }));
+}
+
 /** The codes on one answer, under it. */
 function highlightList(hs) {
   if (!hs.length) return el("div", { class: "no-codes" }, "no codes");
@@ -170,6 +218,8 @@ function highlightList(hs) {
       el("strong", { class: "ann-code" + (h.code === S.data.proposeCode ? " proposal-code" : ""),
         style: `--strong:${strong};--tint:${tint}` }, labelOf(h)),
       h.source === "imported" ? el("span", { class: "origin" }, "imported") : null,
+      h.source === "implied" ? el("span", { class: "origin", title: "added because another code on this text implies it" },
+        "implied" + impliedByText(h)) : null,
       el("span", { class: "snippet" }, h.text),
       h.comment ? el("span", { class: "comment" }, h.comment) : null,
       el("button", { class: "del", title: "Remove", onclick: () => deleteHighlight(h.annotation_id) }, "×"));
@@ -242,13 +292,14 @@ async function applyCode(code) {
     body = { code: code.code, theme: code.theme };
   }
   try {
-    const h = await api("POST", "/api/highlights", { ...body, ...sel, participant: S.pid });
-    S.data.highlights.push(h);
+    const res = await api("POST", "/api/highlights", { ...body, ...sel, participant: S.pid });
+    const [h, ...implied] = res.highlights;
+    S.data.highlights.push(...res.highlights);
     S.selection = null;
     closeCodePopup();
     window.getSelection().removeAllRanges();
     renderAll();
-    setStatus(`Applied ${labelOf(h)}`);
+    setStatus(`Applied ${labelOf(h)}` + (implied.length ? ` (and ${implied.map(labelOf).join(", ")}, implied)` : ""));
   } catch (e) {
     setStatus("Failed to save code: " + e.message, true);
   }
@@ -256,9 +307,16 @@ async function applyCode(code) {
 
 async function deleteHighlight(id) {
   try {
-    await api("DELETE", `/api/highlights/${id}`);
-    S.data.highlights = S.data.highlights.filter((h) => h.annotation_id !== id);
+    const res = await api("DELETE", `/api/highlights/${id}`);
+    const gone = new Set(res.deleted || [id]);
+    S.data.highlights = S.data.highlights.filter((h) => !gone.has(h.annotation_id));
+    S.data.highlights.push(...(res.added || []));
     renderAll();
+    if ((res.added || []).length) {
+      setStatus(`${res.added.map(labelOf).join(", ")} kept: it is implied by another code on this text.`);
+    } else if (gone.size > 1) {
+      setStatus(`Removed, with ${gone.size - 1} implied code(s).`);
+    }
   } catch (e) {
     setStatus("Failed to delete: " + e.message, true);
   }

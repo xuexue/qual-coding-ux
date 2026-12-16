@@ -118,6 +118,18 @@ li.selected .badge { background: rgba(255,255,255,.25); color: #fff; }
 .comment { flex: none; max-width: 30%; color: #555; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .del { flex: none; border: 0; background: none; color: #b00020; font-size: 13px; }
 
+/* ---- notes (editable, below each question's answers) */
+.notes { background: #fffbea; border: 1px solid #ecdca0; border-radius: 4px; padding: 4px 8px; margin: 6px 0 12px; font-size: 12px; }
+.notes-head { font-size: 10px; font-weight: 600; color: #8a7420; text-transform: uppercase; letter-spacing: .03em; }
+.note { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.note + .note { border-top: 1px dashed #ecdca0; }
+.note-label { flex: none; width: 130px; padding-top: 3px; color: #8a7420; font-weight: 600; }
+textarea.note-text {
+  flex: 1; min-width: 0; resize: vertical; overflow: hidden; font: inherit; color: #333;
+  background: #fff; border: 1px solid #e6d9a8; border-radius: 3px; padding: 2px 5px;
+}
+textarea.note-text:focus { outline: 2px solid #c9a400; outline-offset: -1px; }
+
 /* ---- codebook */
 .theme { margin-bottom: 4px; }
 .theme summary { font-size: 11px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; padding: 4px 0; }
