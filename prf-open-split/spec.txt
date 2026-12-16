@@ -47,3 +47,12 @@ writes). Shows how much they agree:
   step, by code, and by participant.
 - Clicking a participant shows each answer with every coder's highlights and a table of which
   coder gave which code, disagreements tinted.
+
+### Stats (/stats)
+
+Read only, same files as /compare. Code frequencies at Pre / Post / Delay-post, combining the
+coders' codes by set union (an answer has a code if any coder gave it; "either" question = union
+of goodatml and discipline). Per code: count and % of the participants who answered at each time
+step, change in percentage points (Post-Pre, Delay-Pre), optionally split by group A / B, with
+the same site / group / search filters. Option: only participants who answered at all three time
+steps. Clicking a count lists those participants' answers with the coded text highlighted.

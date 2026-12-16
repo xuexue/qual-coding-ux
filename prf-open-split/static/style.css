@@ -41,6 +41,34 @@ h3 small { text-transform: none; letter-spacing: 0; font-weight: normal; color: 
   grid-template-columns: 220px 1fr 300px;
 }
 #columns.compare-columns { grid-template-columns: 240px 1fr; }
+#columns.stats-columns { grid-template-columns: 240px minmax(0, 1fr) 380px; }
+
+/* ---- stats page */
+.options { display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin: 10px 0; }
+.options select { margin-left: 4px; }
+#population { margin-top: 8px; }
+/* Pre / Post / Delay-post columns all the same width (wider than any count, % or heading),
+   and the two Δ columns the same width as each other. */
+table.freq-table td.freq { width: 124px; min-width: 124px; }
+table.freq-table td.delta { width: 76px; min-width: 76px; text-align: right; }
+table.freq-table td.freq {
+  cursor: pointer; white-space: nowrap; text-align: right;
+  background: linear-gradient(to right, #dbe7f3 var(--w, 0%), transparent var(--w, 0%));
+}
+table.freq-table td.freq:hover { outline: 1px solid #2d5d8a; outline-offset: -1px; }
+table.freq-table td.freq.active { outline: 2px solid #2d5d8a; outline-offset: -2px; }
+table.freq-table td.freq.zero { cursor: default; color: #bbb; }
+.freq-n { font-weight: 600; }
+.freq-p { font-size: 11px; color: #666; }
+table.freq-table td.delta { font-size: 11px; color: #777; }
+table.freq-table td.delta.up { color: #1d7a3a; font-weight: 600; }
+table.freq-table td.delta.down { color: #a3261b; font-weight: 600; }
+table.freq-table .group-start { border-left: 2px solid #999; }
+table.freq-table tr.group-head th { text-align: left; font-weight: 600; background: #eef2f6; }
+table.freq-table .time-pill { min-width: 0; padding: 0 6px; }
+.detail-person { margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e3e3; }
+.detail-head { font-size: 12px; margin-bottom: 3px; }
+.detail-answer { margin-bottom: 4px; }
 .col { background: #fbfbfa; overflow-y: auto; padding: 10px 12px; min-width: 0; }
 
 /* ---- participants */

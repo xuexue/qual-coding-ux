@@ -61,6 +61,20 @@ This page opens the three `*_split.json` files by default (one path per line; ed
 - Results are broken down by question × time step, by code (k of m coders gave it), and by
   participant (worst first). Click a participant to see every coder's highlights per answer.
 
+## 4. Stats (http://127.0.0.1:5005/stats)
+
+Code frequencies at Pre, Post and Delay-post, from the same files as Compare. Nothing is written.
+
+- The coders' codes are combined by **set union**: an answer has a code if any coder gave it.
+  Question "either" also takes the union of goodatml and discipline at each time step.
+- Only participants that at least one coder coded are counted. At each time step, % is out of
+  those who answered then. Tick "only participants who answered at all three time steps" to use
+  the same people at every time step.
+- Columns: Pre, Post and Delay-post (count and %), plus Δ Post−Pre and Δ Delay−Pre in percentage
+  points. You can split them by group A / B. Click a heading to sort.
+- Click a count to see those participants' answers, with the text each coder gave that code
+  highlighted.
+
 ## Split JSON format
 
 ```json

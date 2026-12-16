@@ -15,10 +15,7 @@
 //     Nothing is per word: the answer is the unit. Fleiss' κ is also given per code (unit: one
 //     answer, gave that code or not) and per question × time step.
 
-const C = { data: null, pid: null, byCoder: [], coded: [], themeColors: new Map(), codes: [], sorts: {} };
-
-const fmt = (x, d = 2) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(d));
-const pct = (x) => (x == null || Number.isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
+const C = { data: null, pid: null, byCoder: [], coded: [], themeColors: new Map(), codes: [] };
 
 function codeKey(h) {
   return h.code === C.data.proposeCode ? C.data.proposeLabel : h.code;
@@ -284,48 +281,6 @@ function selectParticipant(pid) {
 
 function card(label, value, sub) {
   return el("div", { class: "card" }, el("div", {}, label), el("div", { class: "big" }, value), sub ? el("div", { class: "small" }, sub) : null);
-}
-
-/**
- * A stats table. rows: [{cells, attrs?, keys?}].
- * With opts.sortId, clicking a heading sorts the rows by that column (again: reverse). Each row
- * then needs keys: one sort value per column (number, string, or null = always last). The
- * chosen column and direction are kept in C.sorts[opts.sortId] across redraws; opts.defaultSort
- * = {col, dir} applies until a heading is clicked.
- */
-function table(head, rows, opts = {}) {
-  const tbl = el("table", { class: "stats" + (opts.clickable ? " clickable" : "") + (opts.sortId ? " sortable" : "") });
-  const trs = rows.map((r) => {
-    const tr = el("tr", r.attrs || {}, ...r.cells.map((c) => el("td", {}, c)));
-    tr._keys = r.keys || [];
-    return tr;
-  });
-  if (!opts.sortId) {
-    tbl.append(el("tr", {}, ...head.map((h) => el("th", {}, h))), ...trs);
-    return tbl;
-  }
-  const headRow = el("tr", {});
-  const draw = () => {
-    const s = C.sorts[opts.sortId] || opts.defaultSort || { col: 0, dir: 1 };
-    headRow.replaceChildren(...head.map((h, col) => el("th", {
-      class: "sort-head" + (s.col === col ? " sorted" : ""),
-      title: "Sort by this column (click again to reverse)",
-      onclick: () => {
-        C.sorts[opts.sortId] = { col, dir: s.col === col ? -s.dir : (typeof trs[0]?._keys[col] === "string" ? 1 : -1) };
-        draw();
-      },
-    }, h, el("span", { class: "sort-mark" }, s.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""))));
-    const sorted = trs.slice().sort((a, b) => {
-      const x = a._keys[s.col], y = b._keys[s.col];
-      const xn = x == null || Number.isNaN(x), yn = y == null || Number.isNaN(y);
-      if (xn || yn) return xn - yn;  // missing values last, either direction
-      const c = typeof x === "string" ? x.localeCompare(y) : x - y;
-      return c * s.dir;
-    });
-    tbl.replaceChildren(headRow, ...sorted);
-  };
-  draw();
-  return tbl;
 }
 
 function renderSummary() {

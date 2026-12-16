@@ -109,6 +109,75 @@ function renderSpans(container, text, items, pending = null) {
   }
 }
 
+// ------------------------------------------------------------ numbers and tables (compare, stats)
+
+const fmt = (x, d = 2) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(d));
+const pct = (x) => (x == null || Number.isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
+
+/** Sort column and direction of each sortable table, by sortId; kept across redraws. */
+const SORTS = {};
+
+/**
+ * A stats table. rows: [{cells, attrs?, keys?}]; a cell may be a string, a node, or
+ * {td: <td element>} to supply the cell itself.
+ * With opts.sortId, clicking a heading sorts the rows by that column (again: reverse). Each row
+ * then needs keys: one sort value per column (number, string, or null = always last). The
+ * chosen column and direction are kept in SORTS[opts.sortId]; opts.defaultSort = {col, dir}
+ * applies until a heading is clicked. head entries may be strings or nodes; opts.headRows are
+ * extra heading rows (nodes) put above the sortable one.
+ */
+function table(head, rows, opts = {}) {
+  const tbl = el("table", { class: "stats" + (opts.clickable ? " clickable" : "") + (opts.sortId ? " sortable" : "") +
+    (opts.className ? ` ${opts.className}` : "") });
+  const trs = rows.map((r) => {
+    const tr = el("tr", r.attrs || {}, ...r.cells.map((c) => (c && c.td ? c.td : el("td", {}, c))));
+    tr._keys = r.keys || [];
+    return tr;
+  });
+  const extra = opts.headRows || [];
+  if (!opts.sortId) {
+    tbl.append(...extra, el("tr", {}, ...head.map((h) => el("th", {}, h))), ...trs);
+    return tbl;
+  }
+  const headRow = el("tr", {});
+  const draw = () => {
+    const s = SORTS[opts.sortId] || opts.defaultSort || { col: 0, dir: 1 };
+    headRow.replaceChildren(...head.map((h, col) => el("th", {
+      class: "sort-head" + (s.col === col ? " sorted" : ""),
+      title: "Sort by this column (click again to reverse)",
+      onclick: () => {
+        SORTS[opts.sortId] = { col, dir: s.col === col ? -s.dir : (typeof (trs[0] && trs[0]._keys[col]) === "string" ? 1 : -1) };
+        draw();
+      },
+    }, h, el("span", { class: "sort-mark" }, s.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""))));
+    const sorted = trs.slice().sort((a, b) => {
+      const x = a._keys[s.col], y = b._keys[s.col];
+      const xn = x == null || Number.isNaN(x), yn = y == null || Number.isNaN(y);
+      if (xn || yn) return xn - yn;  // missing values last, either direction
+      const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+      return c * s.dir;
+    });
+    tbl.replaceChildren(...extra, headRow, ...sorted);
+  };
+  draw();
+  return tbl;
+}
+
+/** Load-form helpers shared by the compare and stats pages (same files, same session). */
+function fillCompareForm(form, paths) {
+  const f = form.elements;
+  for (const k of ["data", "codebook"]) if (paths[k]) { f[k].value = paths[k]; showPathEnd(f[k]); }
+  if (paths.files) f.files.value = paths.files.join("\n");
+}
+
+function loadCompareFiles(form) {
+  const f = form.elements;
+  return api("POST", "/api/compare/load", {
+    data: f.data.value, codebook: f.codebook.value,
+    files: f.files.value.split("\n").map((s) => s.trim()).filter(Boolean),
+  });
+}
+
 function flash(id, on) {
   document.querySelectorAll(".hl").forEach((s) => {
     if (s.dataset.ann.split(" ").includes(id)) s.classList.toggle("flash", on);

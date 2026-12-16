@@ -238,6 +238,13 @@ def compare_page():
     return render_template("compare.html")
 
 
+@app.route("/stats")
+def stats_page():
+    """Code frequencies at Pre / Post / Delay-post, coders' codes combined by set union.
+    Uses the same files (and /api/compare/* routes) as the compare page."""
+    return render_template("stats.html")
+
+
 @app.route("/api/compare/last-session")
 def compare_last_session():
     """Last-used files, else the split JSONs import_split.py writes by default (one per coder)."""
